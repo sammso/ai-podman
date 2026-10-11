@@ -85,6 +85,18 @@ exec run-detached /usr/bin/chatgpt "${args[@]}" "$@"
 EOF
 chmod +x /usr/local/bin/chatgpt
 
+# --- t3code: T3 Code desktop app (GUI for the T3 control plane) — same Electron/Wayland treatment.
+# The .deb ships no command on PATH; the app lives under /opt/T3 Code (Alpha)/ (note the spaces).
+# Distinct from the `t3` CLI (npm global in /opt/npm) — no collision.
+cat > /usr/local/bin/t3code <<'EOF'
+#!/bin/bash
+args=()
+[[ -n "${WAYLAND_DISPLAY:-}" ]] && args=(--ozone-platform=wayland)
+appid="$(ai-env-color --appid 2>/dev/null)"; [[ -n "$appid" ]] && args+=(--class="$appid")
+exec run-detached "/opt/T3 Code (Alpha)/t3code" "${args[@]}" "$@"
+EOF
+chmod +x /usr/local/bin/t3code
+
 # --- gui-apps: list the GUI quick commands available in this container ---
 cat > /usr/local/bin/gui-apps <<'EOF'
 #!/bin/bash
@@ -95,6 +107,7 @@ Launched in the background, detached from the terminal (logs in $XDG_RUNTIME_DIR
   chrome          Google Chrome (Wayland-native; = google-chrome --ozone-platform=wayland)
   claude-desktop  Claude Desktop (add --no-sandbox if the Electron sandbox refuses)
   chatgpt         ChatGPT desktop (OpenAI; bundles Codex — add --no-sandbox if it refuses)
+  t3code          T3 Code desktop (control plane for coding agents; add --no-sandbox if it refuses)
   meld            Meld visual diff / merge tool
   lite-xl         Lite XL editor
   wezterm         GPU-accelerated terminal (opens a shell in the container)

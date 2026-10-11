@@ -3,12 +3,13 @@ AI coding CLIs
   codex           OpenAI Codex CLI
   agy             Antigravity CLI — Google agentic coding agent (antigravity.google)
   pi              Pi coding agent — minimal agent harness (pi.dev)
+  t3              T3 Code — control plane for coding agents (t3.codes)
   rtk             compress command output before an AI reads it   (rtk init -g)
   agent-browser   browser automation for agents (drives the bundled Chrome)
   herdr           keep coding agents running in the background (herdr.dev)
 
 GUI apps          run the container with --gui;  gui-apps  lists them
-  chrome   claude-desktop   chatgpt   meld   lite-xl   wezterm
+  chrome   claude-desktop   chatgpt   t3code   meld   lite-xl   wezterm
   ai-env-color    per-pod window colour/app_id (chrome frame tint; set AI_ENV_COLOR to override)
 
 Shell

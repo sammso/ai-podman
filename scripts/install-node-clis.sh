@@ -1,5 +1,5 @@
 #!/bin/bash
-# Node 22 LTS (NodeSource) + AI coding CLIs: Claude Code, Codex, Pi.
+# Node 22 LTS (NodeSource) + AI coding CLIs: Claude Code, Codex, Pi, T3.
 # (The Antigravity CLI `agy` is a standalone binary — installed by install-antigravity.sh.)
 set -euo pipefail
 export DEBIAN_FRONTEND=noninteractive
@@ -19,7 +19,8 @@ rm -rf /var/lib/apt/lists/*
 
 npm install -g \
     @anthropic-ai/claude-code \
-    @openai/codex
+    @openai/codex \
+    t3
 
 # Pi coding agent (pi.dev) — a pure-JS npm CLI; --ignore-scripts skips only its optional
 # native clipboard dep (node-gyp), which Pi runs without.

@@ -22,10 +22,12 @@ The first shell in a container prints an index of these commands; run **`tools`*
 
 ### AI coding CLIs
 
-`claude` (Claude Code), `codex`, and `pi` (Pi, the minimal agent harness from
-[pi.dev](https://pi.dev)) are installed globally (npm); `agy` (Google's
+`claude` (Claude Code), `codex`, `pi` (Pi, the minimal agent harness from
+[pi.dev](https://pi.dev)), and `t3` ([T3 Code](https://t3.codes), a control plane that orchestrates
+coding agents) are installed globally (npm); `agy` (Google's
 [Antigravity CLI](https://antigravity.google/product/antigravity-cli)) is a standalone binary.
-Sign in or pass API keys per [AI CLI auth](../docs/TECHNICAL.md#ai-cli-auth--updates).
+Sign in or pass API keys per [AI CLI auth](../docs/TECHNICAL.md#ai-cli-auth--updates). T3 also has
+a desktop GUI — the `t3code` [GUI app](#gui-apps).
 
 ### rtk
 
@@ -71,6 +73,7 @@ Chromium/Electron launchers also try a per-pod `aidev-<env>` app_id for composit
 | `chrome` | Google Chrome, Wayland-native (`google-chrome --ozone-platform=wayland`) |
 | `claude-desktop` | Claude Desktop (add `--no-sandbox` if the Electron sandbox refuses) |
 | `chatgpt` | ChatGPT desktop (OpenAI; bundles Codex — add `--no-sandbox` if it refuses) |
+| `t3code` | T3 Code desktop (control plane for coding agents — add `--no-sandbox` if it refuses) |
 | `meld` | Meld visual diff / merge tool |
 | `lite-xl` | Lite XL editor |
 | `wezterm` | GPU terminal (opens a shell inside the container) |
@@ -101,3 +104,7 @@ podman/run-sandboxed.sh --gui base ~/projects/site chrome
   login, and the launcher forces `--ozone-platform=wayland` on a Wayland session. Add
   `--no-sandbox` only if the Electron sandbox refuses. (The `codex` CLI is separate and always
   available.)
+- **T3 Code desktop** ([t3.codes](https://t3.codes) — the `t3code` command): the Electron GUI for
+  T3 Code, the open-source control plane that orchestrates coding agents. Same Electron/Wayland
+  treatment as above; `--persist-work` keeps its state, `--no-sandbox` only if the sandbox refuses.
+  (The headless `t3` CLI is separate and always available — distinct command, no collision.)

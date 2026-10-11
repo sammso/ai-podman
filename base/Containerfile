@@ -1,5 +1,5 @@
 # localhost/ai-base — AI development base image.
-# Claude Code + Codex + Pi CLIs, Antigravity CLI (agy), Google Chrome, Node 22 LTS and CLI essentials.
+# Claude Code + Codex + Pi + T3 CLIs, Antigravity CLI (agy), Google Chrome, Node 22 LTS and CLI essentials.
 # No USER/ENTRYPOINT: run-sandboxed.sh runs it as the invoking user via plain podman.
 FROM ubuntu:24.04
 
@@ -31,6 +31,11 @@ RUN bash /opt/build/install-claude-desktop.sh && rm -rf /opt/build
 # on the host like Claude Desktop (`podman/export-app.sh ... chatgpt`). Pinned + sha256-verified.
 COPY scripts/install-chatgpt-desktop.sh /opt/build/
 RUN bash /opt/build/install-chatgpt-desktop.sh && rm -rf /opt/build
+
+# T3 Code desktop app (Electron) — GUI for the T3 control plane (the `t3` CLI comes from
+# install-node-clis.sh); surfaced on the host like the others. Pinned + sha512-verified.
+COPY scripts/install-t3-desktop.sh /opt/build/
+RUN bash /opt/build/install-t3-desktop.sh && rm -rf /opt/build
 
 # Per-pod GUI window identity: ai-env-color resolves this sandbox's colour + app_id so the
 # GUI launchers can tint/tag their windows (chrome --set-user-color, --class=aidev-<env>).
@@ -79,4 +84,4 @@ ENV LANG=en_US.UTF-8 \
     LC_ALL=en_US.UTF-8
 
 LABEL org.opencontainers.image.title="ai-base" \
-      org.opencontainers.image.description="AI dev base: Claude Code, Codex, Pi, Antigravity (agy) CLIs, Claude Desktop, ChatGPT/Codex desktop, Chrome, Meld, Lite XL, WezTerm, rtk, agent-browser, Node LTS"
+      org.opencontainers.image.description="AI dev base: Claude Code, Codex, Pi, T3, Antigravity (agy) CLIs, Claude Desktop, ChatGPT/Codex desktop, T3 Code desktop, Chrome, Meld, Lite XL, WezTerm, rtk, agent-browser, Node LTS"

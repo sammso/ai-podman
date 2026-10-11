@@ -13,8 +13,8 @@ one place.
 
 ```
 ubuntu:24.04
-    └── localhost/ai-base          AI CLIs, Claude Desktop, ChatGPT/Codex desktop, Chrome, Meld,
-            │                       Lite XL, WezTerm, rtk, agent-browser, Node 22 LTS, git, terminal
+    └── localhost/ai-base          AI CLIs, Claude Desktop, ChatGPT/Codex desktop, T3 Code desktop,
+            │                       Chrome, Meld, Lite XL, WezTerm, rtk, agent-browser, Node 22 LTS, git
             ├── localhost/ai-java       + JDK 17/21/25, Gradle, Maven, Blade, IntelliJ,
             │                             PostgreSQL, MinIO, SQLLine, Liferay stack
             ├── localhost/ai-dev        + JDK 17/21/25 (default 21)
@@ -196,7 +196,7 @@ colour on the first line of `~/.podman_color` (persists per project with `--pers
 - **Chrome** self-decorates, so its launcher passes `--set-user-color=<r,g,b>` — the browser
   **frame/title is tinted** with the pod colour on any desktop, no compositor setup needed. This
   is the reliable path.
-- The Chromium/Electron launchers (`chrome`, `claude-desktop`, `chatgpt`, `code`) also pass `--class=aidev-<env>`.
+- The Chromium/Electron launchers (`chrome`, `claude-desktop`, `chatgpt`, `t3code`, `code`) also pass `--class=aidev-<env>`.
   Recent Chromium/Electron use that as the **Wayland app_id**, so a compositor rule can then
   border/colour them — e.g. Hyprland `windowrulev2 = bordercolor rgb(3cb44b), class:^(aidev-.*)$`
   (Sway: `for_window [app_id="^aidev-"] …`). **Behaviour is version-dependent**, though: some
@@ -236,7 +236,7 @@ spec: a per-sandbox category `X-AIDev-<name>`, a `.directory` under
 `kbuildsycoca6` refreshes KDE's cache). `--regroup` moves launchers created before this into their
 submenus.
 
-`<app>` is the in-container launcher command (`chrome`, `claude-desktop`, `chatgpt`, `code`, `idea`,
+`<app>` is the in-container launcher command (`chrome`, `claude-desktop`, `chatgpt`, `t3code`, `code`, `idea`,
 `webstorm`, `studio`, `meld`, `lite-xl`, `wezterm`). The exec re-passes the Wayland/X11 env and
 `AI_KIT=<name>` (so the [per-pod colour](#recognizing-container-windows-by-colour) resolves). The
 sandbox must have been created **with GUI** — its `sandbox.conf` profile must include `gui` — for
@@ -244,18 +244,20 @@ exec'd apps to display; a sandbox made without GUI has no Wayland socket to reac
 
 ## AI CLI auth & updates
 
-The AI coding CLIs (`claude`, `codex`, `pi`, `agy`) come from the base image and exist in every
-kit. (`claude`/`codex`/`pi` are npm globals; `pi` is [Pi](https://pi.dev), a minimal agent
-harness; `agy` is Google's [Antigravity](https://antigravity.google) CLI, a standalone binary.)
+The AI coding CLIs (`claude`, `codex`, `pi`, `t3`, `agy`) come from the base image and exist in
+every kit. (`claude`/`codex`/`pi`/`t3` are npm globals; `pi` is [Pi](https://pi.dev), a minimal
+agent harness; `t3` is [T3 Code](https://t3.codes), a control plane that orchestrates coding
+agents — it also has the `t3code` desktop GUI; `agy` is Google's
+[Antigravity](https://antigravity.google) CLI, a standalone binary.)
 
-1. **Interactive login:** run `claude` / `codex` / `pi` / `agy` once inside the container (`agy` walks
+1. **Interactive login:** run `claude` / `codex` / `pi` / `t3` / `agy` once inside the container (`agy` walks
    through a first-launch sign-in). With `--persist-work` the login persists in `<project>/`
    (`HOME=/work`) and is reused on the next run against the same project; without it it's ephemeral.
 2. **API keys (headless):** pass `ANTHROPIC_API_KEY` / `OPENAI_API_KEY` into the container, e.g.
    `podman/run-sandboxed.sh dev ~/proj bash -c '…'` after exporting them, or bake them into the
    persisted `<project>` `.bashrc`.
 
-**Updates.** `claude`/`codex`/`pi` are npm globals whose tree (`/opt/npm`) is owned by the
+**Updates.** `claude`/`codex`/`pi`/`t3` are npm globals whose tree (`/opt/npm`) is owned by the
 container user, so they **self-update in-container** (no "no write permission to npm prefix"). `agy` is a
 pinned binary in `/usr/local/bin` — rebuild the base image to bump it. In
 a **named** sandbox the update persists until you `sb rm` it; ephemeral one-shot runs re-check
