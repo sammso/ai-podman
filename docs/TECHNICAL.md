@@ -1,8 +1,8 @@
 # Technical documentation
 
 Common architecture and shared tooling for the AI Development Containers. Container-specific
-tools and how-to live in each kit's own README ([base](../base/README.md),
-[java](../java/README.md), [dev](../dev/README.md), [android](../android/README.md)); this
+tools and how-to live in each kit's own README ([aibase](../aibase/README.md),
+[liferay](../liferay/README.md), [dev](../dev/README.md), [android](../android/README.md)); this
 document covers everything they share. Start at the [project README](../README.md).
 
 ## Image inheritance
@@ -13,21 +13,21 @@ one place.
 
 ```
 ubuntu:24.04
-    └── localhost/ai-base          AI CLIs, Claude Desktop, ChatGPT/Codex desktop, T3 Code desktop,
+    └── localhost/ai-aibase          AI CLIs, Claude Desktop, ChatGPT/Codex desktop, T3 Code desktop,
             │                       Chrome, Meld, Lite XL, WezTerm, rtk, agent-browser, Node 22 LTS, git
-            ├── localhost/ai-java       + JDK 17/21/25, Gradle, Maven, Blade, IntelliJ,
+            ├── localhost/ai-liferay       + JDK 17/21/25, Gradle, Maven, Blade, IntelliJ,
             │                             PostgreSQL, MinIO, SQLLine, Liferay stack
             ├── localhost/ai-dev        + JDK 17/21/25 (default 21)
             ├── localhost/ai-android    + Android Studio, Android SDK + emulator, Flutter
             └── localhost/ai-node       + fnm (switchable Node), VS Code, WebStorm
 ```
 
-Each `FROM localhost/ai-base:latest`; base is `FROM ubuntu:24.04`. Because the kits share a
+Each `FROM localhost/ai-aibase:latest`; base is `FROM ubuntu:24.04`. Because the kits share a
 base, `build.sh` builds **base first**:
 
 ```bash
 ./build.sh                # everything, base first
-./build.sh java           # one kit (does NOT rebuild base)
+./build.sh liferay        # one kit (does NOT rebuild base)
 ./build.sh --no-cache     # full rebuild
 ```
 
@@ -70,16 +70,16 @@ sessions. Use `--persist-work` for service/dev work that must survive the run.
 
 ```bash
 podman/run-sandboxed.sh dev ~/projects/myapp                             # CLI session
-podman/run-sandboxed.sh --persist-work --host-network java ~/proj/portal
+podman/run-sandboxed.sh --persist-work --host-network liferay ~/proj/portal
 ```
 
 `run-sandboxed.sh` is one-shot (`--rm`) — good for a quick command or a menu launcher.
 
 **Hostname aliases.** A kit may map friendly names to `127.0.0.1` via podman `--add-host`
-(added in `sandbox_build_args`). The **java** kit ships `staging.local`, `live.local` and
+(added in `sandbox_build_args`). The **liferay** kit ships `staging.local`, `live.local` and
 `liferay.local` (separate cookie domains for Liferay staging vs live — see
-[java/README.md](../java/README.md#liferay-services-and-remote-publishing)). Override the set for
-any kit with `AI_HOST_ALIASES="a.local b.local"`, or `AI_HOST_ALIASES=""` to disable. The java kit
+[liferay/README.md](../liferay/README.md#liferay-services-and-remote-publishing)). Override the set for
+any kit with `AI_HOST_ALIASES="a.local b.local"`, or `AI_HOST_ALIASES=""` to disable. The liferay kit
 also gets `--sysctl net.ipv4.ip_unprivileged_port_start=0` (unless `--host-network`) so its Caddy
 `proxy-start` can bind port 80 as the unprivileged user.
 
@@ -104,7 +104,7 @@ podman/stop-sandboxed.sh myapp        # stop (keep); reconnect restarts it
 podman/stop-sandboxed.sh --rm myapp   # stop and remove
 ```
 
-First run (container doesn't exist yet) asks: **container type** (`base`/`java`/`dev`/
+First run (container doesn't exist yet) asks: **container type** (`aibase`/`liferay`/`dev`/
 `android`, default `dev`), **GUI?** (default yes), and **workdir** — defaults to
 `$SANDBOX_ROOT/<name>` (`~/sandboxes/<name>`; used automatically if it already exists, otherwise
 you're prompted for a path). Named sandboxes always use `--persist-work`, so all state lives in
@@ -141,9 +141,9 @@ needs `sb connect <name>`.
 ## Terminal
 
 Interactive shells get a git-aware prompt — `HHMMSS:<podman-env>(history#) (git-branch):cwd` —
-where **podman-env** defaults to the kit name (`base`/`java`/`dev`/`android`) but is overridden
+where **podman-env** defaults to the kit name (`aibase`/`liferay`/`dev`/`android`) but is overridden
 by the first line of `~/.podman_env` if present (persists per project under `--persist-work`).
-The terminal window/tab **title** shows `<podman-env>:<cwd>` (e.g. `java:/work`) so you can tell
+The terminal window/tab **title** shows `<podman-env>:<cwd>` (e.g. `liferay:/work`) so you can tell
 containers apart. Each shell also keeps its **own** timestamped history file under
 `~/.bash_history.d/` (persisted in `<project>/` with `--persist-work`, since `HOME=/work`), with
 helpers:
@@ -160,8 +160,8 @@ helpers:
 
 The **first** interactive shell after a container starts prints a per-kit index of the tools it
 provides — base's commands plus whatever the kit adds. Run **`tools`** to reprint it any time.
-The list is assembled from section files in `/etc/ai-dev/tools.d/` (base drops `10-base.txt`;
-each kit appends its own, e.g. `40-java.txt`), so it always matches the image. It shows once per
+The list is assembled from section files in `/etc/ai-dev/tools.d/` (base drops `10-aibase.txt`;
+each kit appends its own, e.g. `40-liferay.txt`), so it always matches the image. It shows once per
 container start (a marker in the `/dev/shm` tmpfs), not on reconnects or subshells; set
 `AI_TOOLS_QUIET=1` to suppress the auto-banner (`tools` still works on demand).
 
@@ -169,7 +169,7 @@ container start (a marker in the `/dev/shm` tmpfs), not on reconnects or subshel
 
 Start the container with `--gui` and bundled GUI apps display on your Wayland desktop. The apps
 themselves (and their short launch commands) come from the base image — see
-[base/README.md](../base/README.md#gui-apps). This section covers the plumbing.
+[aibase/README.md](../aibase/README.md#gui-apps). This section covers the plumbing.
 
 `--gui` gives the container a writable `XDG_RUNTIME_DIR` and shares the Wayland and audio
 (PipeWire/PulseAudio) sockets, so dconf/GSettings and sound work. It binds only those sockets,
@@ -268,7 +268,7 @@ baseline for everyone.
 ## Repository layout
 
 ```
-base/ java/ dev/ android/          Containerfiles (+ each kit's README)
+aibase/ liferay/ dev/ android/     Containerfiles (+ each kit's README)
 scripts/                           install helpers used at image build time
 podman/                            run-sandboxed.sh (one-shot), connect-sandboxed.sh +
                                    stop-sandboxed.sh (named), export-app.sh,

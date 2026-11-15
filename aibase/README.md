@@ -1,9 +1,9 @@
-# ai-base
+# ai-aibase
 
 The base AI development image. Part of [AI Development Containers](../README.md); shared run
 model, GUI plumbing and AI-CLI auth live in [docs/TECHNICAL.md](../docs/TECHNICAL.md). Every dev
-kit ([java](../java/README.md), [dev](../dev/README.md), [android](../android/README.md)) builds
-`FROM localhost/ai-base`, so everything here exists in all of them.
+kit ([liferay](../liferay/README.md), [dev](../dev/README.md), [android](../android/README.md)) builds
+`FROM localhost/ai-aibase`, so everything here exists in all of them.
 
 ## Technical
 
@@ -79,12 +79,12 @@ Chromium/Electron launchers also try a per-pod `aidev-<env>` app_id for composit
 | `wezterm` | GPU terminal (opens a shell inside the container) |
 
 ```bash
-podman/run-sandboxed.sh --gui --persist-work base ~/projects/site
+podman/run-sandboxed.sh --gui --persist-work aibase ~/projects/site
 # then, inside the container:
 chrome http://localhost:20080      # or: meld a.txt b.txt   |   lite-xl .   |   claude-desktop
 
 # or launch a single app directly:
-podman/run-sandboxed.sh --gui base ~/projects/site chrome
+podman/run-sandboxed.sh --gui aibase ~/projects/site chrome
 ```
 
 - **Chrome:** prefer pure Wayland (`--ozone-platform=wayland`); the `--x11` fallback works too

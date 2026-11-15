@@ -1,11 +1,11 @@
 #!/bin/bash
-# Stop every java-kit service that is running: Liferay staging/live, the Caddy proxy, MinIO,
+# Stop every liferay-kit service that is running: Liferay staging/live, the Caddy proxy, MinIO,
 # and PostgreSQL (last — the Liferay JVMs use it). Idempotent: already-stopped services are
 # just reported, never an error.
 set -uo pipefail
 source "$(dirname "$(readlink -f "$0")")/liferay-common.sh"
 
-echo "Stopping all java services ..."
+echo "Stopping all liferay services ..."
 for env in staging live; do
     liferay-down "$env" || true          # reliable; prints its own status, exits 0 either way
 done

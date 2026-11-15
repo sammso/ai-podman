@@ -1,7 +1,7 @@
-# localhost/ai-node — Node.js development on top of ai-base.
+# localhost/ai-node — Node.js development on top of ai-aibase.
 # Switchable Node versions via fnm, Visual Studio Code (official), and JetBrains WebStorm.
 # Both IDEs are GUI apps (VS Code = Electron, WebStorm = JBR/AWT) — run under --gui --x11.
-FROM localhost/ai-base:latest
+FROM localhost/ai-aibase:latest
 
 # fnm's Node version store lives here — system-wide, outside $HOME so a --persist-work HOME of
 # /work never shadows it (same rule as SDKMAN under /opt).

@@ -1,9 +1,9 @@
-# localhost/ai-android — Android development on top of ai-base.
+# localhost/ai-android — Android development on top of ai-aibase.
 # Temurin JDK 17/21/25 (default 17, Android's supported build JDK), Android SDK
 # (platform-tools/adb, build-tools, platforms, emulator + system image), Flutter.
-# React Native needs no image additions (Node/NPM come from ai-base; use npx).
+# React Native needs no image additions (Node/NPM come from ai-aibase; use npx).
 # KVM and USB devices are passed through at box creation, not baked here.
-FROM localhost/ai-base:latest
+FROM localhost/ai-aibase:latest
 
 COPY scripts/install-jdks.sh /opt/build/
 
@@ -13,7 +13,7 @@ ENV ANDROID_HOME=/opt/android-sdk \
     ANDROID_SDK_ROOT=/opt/android-sdk
 ENV PATH=${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/emulator:/opt/flutter/bin:${PATH}
 
-# Emulator runtime libraries (Chrome in ai-base already pulls most GUI libs)
+# Emulator runtime libraries (Chrome in ai-aibase already pulls most GUI libs)
 RUN export DEBIAN_FRONTEND=noninteractive \
     && apt-get update \
     && apt-get install -y --no-install-recommends \

@@ -1,6 +1,6 @@
-# localhost/ai-java — Java development on top of ai-base (also bundles a full Liferay stack).
+# localhost/ai-liferay — Java development on top of ai-aibase (also bundles a full Liferay stack).
 # Temurin JDK 17/21/25 (default 21) via SDKMAN, Gradle, Maven, IntelliJ IDEA, Liferay Blade CLI.
-FROM localhost/ai-base:latest
+FROM localhost/ai-aibase:latest
 
 COPY scripts/install-jdks.sh /opt/build/
 
@@ -38,7 +38,7 @@ COPY scripts/install-intellij.sh /opt/build/
 RUN bash /opt/build/install-intellij.sh && rm -rf /opt/build
 
 # Caddy reverse proxy (proxy-start/proxy-stop): staging.local/liferay.local -> :20080,
-# live.local -> :21080 on port 80 (run java WITHOUT --host-network so it can bind :80)
+# live.local -> :21080 on port 80 (run liferay WITHOUT --host-network so it can bind :80)
 COPY scripts/install-liferay-proxy.sh /opt/build/
 RUN bash /opt/build/install-liferay-proxy.sh && rm -rf /opt/build
 
@@ -46,17 +46,17 @@ RUN bash /opt/build/install-liferay-proxy.sh && rm -rf /opt/build
 # up/down/status). This COPY runs after install-liferay-envs.sh, so these override any
 # same-named scripts it generated; that generator now only emits liferay-download + the
 # bundle resolver. liferay-common.sh is sourced by the others from the same dir (non-exec).
-COPY java/scripts/liferay-common.sh java/scripts/liferay-env-create \
-     java/scripts/liferay-start java/scripts/liferay-stop java/scripts/liferay-up \
-     java/scripts/liferay-down java/scripts/liferay-status java/scripts/stop-all /usr/local/bin/
+COPY liferay/scripts/liferay-common.sh liferay/scripts/liferay-env-create \
+     liferay/scripts/liferay-start liferay/scripts/liferay-stop liferay/scripts/liferay-up \
+     liferay/scripts/liferay-down liferay/scripts/liferay-status liferay/scripts/stop-all /usr/local/bin/
 RUN chmod +x /usr/local/bin/liferay-env-create /usr/local/bin/liferay-start \
              /usr/local/bin/liferay-stop /usr/local/bin/liferay-up \
              /usr/local/bin/liferay-down /usr/local/bin/liferay-status \
              /usr/local/bin/stop-all
 
-# `tools` banner: append the java section and name the image
-COPY java/tools.d/40-java.txt /etc/ai-dev/tools.d/
-RUN echo java > /etc/ai-dev/kit
+# `tools` banner: append the liferay section and name the image
+COPY liferay/tools.d/40-liferay.txt /etc/ai-dev/tools.d/
+RUN echo liferay > /etc/ai-dev/kit
 
-LABEL org.opencontainers.image.title="ai-java" \
+LABEL org.opencontainers.image.title="ai-liferay" \
       org.opencontainers.image.description="Java/Liferay dev: IntelliJ IDEA Ultimate, JDK 17/21/25, Gradle, Maven, Blade CLI, PostgreSQL, MinIO, SQLLine (Liferay uses its embedded Elasticsearch sidecar)"

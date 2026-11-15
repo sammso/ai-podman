@@ -37,8 +37,8 @@ Options:
 
 Examples:
   ${0##*/} dev ~/projects/myapp
-  ${0##*/} --gui --x11 base ~/projects/site google-chrome
-  ${0##*/} --persist-work --host-network java ~/projects/portal
+  ${0##*/} --gui --x11 aibase ~/projects/site google-chrome
+  ${0##*/} --persist-work --host-network liferay ~/projects/portal
 USAGE
 }
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 # Print the tools available in this container: a per-kit index assembled from the
-# section files in /etc/ai-dev/tools.d/ (base first, then the kit's own). Shown once
+# section files in /etc/ai-dev/tools.d/ (aibase first, then the kit's own). Shown once
 # on the first interactive shell (see /etc/ai-dev/bash/welcome.sh); run `tools` to
 # reprint it any time.
 set -uo pipefail

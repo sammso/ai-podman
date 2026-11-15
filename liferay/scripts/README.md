@@ -1,6 +1,6 @@
 # Liferay toolchain
 
-The canonical `liferay-*` environment scripts. `java/Containerfile` COPYs this whole
+The canonical `liferay-*` environment scripts. `liferay/Containerfile` COPYs this whole
 set — `liferay-common.sh` plus `liferay-env-create` / `-start` / `-stop` / `-up` /
 `-down` / `-status` — into `/usr/local/bin`. That COPY runs *after*
 `scripts/install-liferay-envs.sh`, so these are what actually run; the generator now

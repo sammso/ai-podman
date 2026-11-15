@@ -2,7 +2,7 @@
 # Shared helpers for the sandbox runners (run-sandboxed.sh = one-shot, connect-sandboxed.sh
 # = named/persistent, stop-sandboxed.sh). Source after `set -euo pipefail`.
 
-KITS=(base java dev android node)
+KITS=(aibase liferay dev android node)
 SANDBOX_PREFIX=aidev-
 _LIB_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -112,7 +112,7 @@ sandbox_build_args() {
     fi
 
     # Hostname aliases -> 127.0.0.1. Podman regenerates /etc/hosts and the container is
-    # unprivileged, so --add-host (applied at creation) is the only way to add them. The java kit
+    # unprivileged, so --add-host (applied at creation) is the only way to add them. The liferay kit
     # ships staging.local/live.local/liferay.local so Liferay staging and live get separate cookie
     # domains (reach them by port, e.g. staging.local:20080). Override with
     # AI_HOST_ALIASES="a.local b.local", or AI_HOST_ALIASES="" to disable.
@@ -120,17 +120,17 @@ sandbox_build_args() {
         host_aliases="$AI_HOST_ALIASES"
     else
         case "$KIT" in
-            java) host_aliases="staging.local live.local liferay.local" ;;
+            liferay) host_aliases="staging.local live.local liferay.local" ;;
             *)    host_aliases="" ;;
         esac
     fi
     read -ra _aliases <<<"$host_aliases"
     for _h in "${_aliases[@]}"; do SANDBOX_ARGS+=(--add-host "$_h:127.0.0.1"); done
 
-    # Let the java kit's reverse proxy (proxy-start) bind :80 as the unprivileged container user.
+    # Let the liferay kit's reverse proxy (proxy-start) bind :80 as the unprivileged container user.
     # This is a namespaced sysctl, so it needs the container's own netns — skip it under
     # --host-network (podman can't set it there, and :80 would be the host's privileged port).
-    [[ "$KIT" == java && $HOST_NET -ne 1 ]] \
+    [[ "$KIT" == liferay && $HOST_NET -ne 1 ]] \
         && SANDBOX_ARGS+=(--sysctl net.ipv4.ip_unprivileged_port_start=0)
 
     [[ $HOST_NET -eq 1 ]] && SANDBOX_ARGS+=(--network host)

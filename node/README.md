@@ -2,12 +2,12 @@
 
 Node.js development kit. Part of [AI Development Containers](../README.md); shared run model,
 persistence and GUI plumbing live in [docs/TECHNICAL.md](../docs/TECHNICAL.md). Builds `FROM
-localhost/ai-base`, so all of base's tools ([AI CLIs, GUI apps, Node LTS, …](../base/README.md))
+localhost/ai-aibase`, so all of base's tools ([AI CLIs, GUI apps, Node LTS, …](../aibase/README.md))
 are here too. Run **`tools`** inside the container to list its commands.
 
 ## Technical
 
-- `FROM localhost/ai-base`; adds **fnm** (Node version manager), **Visual Studio Code** (official
+- `FROM localhost/ai-aibase`; adds **fnm** (Node version manager), **Visual Studio Code** (official
   Microsoft build), and **JetBrains WebStorm**.
 - **fnm** lives system-wide: the binary in `/usr/local/bin/fnm`, the version store in
   `FNM_DIR=/opt/fnm` (outside `$HOME`, so a `--persist-work` HOME of `/work` never shadows it;

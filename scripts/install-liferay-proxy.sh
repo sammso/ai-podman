@@ -5,7 +5,7 @@
 #
 # Commands: proxy-start / proxy-stop. Binding :80 as the unprivileged container user needs the
 # container's own network namespace + the unprivileged-port sysctl (run-sandboxed adds the sysctl
-# for the java kit when NOT --host-network). Browse from the in-container browser/IDE, whose
+# for the liferay kit when NOT --host-network). Browse from the in-container browser/IDE, whose
 # /etc/hosts has the .local aliases (added via --add-host).
 set -euo pipefail
 
@@ -45,7 +45,7 @@ cat > /usr/local/bin/proxy-start <<'EOF'
 # Start the Liferay reverse proxy (Caddy) on :80.
 #   http://staging.local , http://liferay.local  -> localhost:20080 (staging)
 #   http://live.local                            -> localhost:21080 (live)
-# Binding :80 needs the container's own network — run the java sandbox WITHOUT --host-network
+# Binding :80 needs the container's own network — run the liferay sandbox WITHOUT --host-network
 # (the default) and browse from the in-container browser/IDE.
 set -euo pipefail
 CADDYFILE=/etc/ai-dev/liferay/Caddyfile
@@ -65,7 +65,7 @@ if pgrep -u "$(id -u)" -x caddy >/dev/null 2>&1; then
     echo "Liferay proxy on :80  ->  staging.local/liferay.local :20080 · live.local :21080"
 else
     echo "proxy failed to start (see $LOG)" >&2
-    echo "  :80 needs the container's own network — run java WITHOUT --host-network." >&2
+    echo "  :80 needs the container's own network — run liferay WITHOUT --host-network." >&2
     tail -n 3 "$LOG" 2>/dev/null | sed 's/^/    /' >&2 || true
     exit 1
 fi

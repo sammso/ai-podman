@@ -1,4 +1,4 @@
-# localhost/ai-base — AI development base image.
+# localhost/ai-aibase — AI development base image.
 # Claude Code + Codex + Pi + T3 CLIs, Antigravity CLI (agy), Google Chrome, Node 22 LTS and CLI essentials.
 # No USER/ENTRYPOINT: run-sandboxed.sh runs it as the invoking user via plain podman.
 FROM ubuntu:24.04
@@ -23,7 +23,7 @@ COPY scripts/install-antigravity.sh /opt/build/
 RUN bash /opt/build/install-antigravity.sh && rm -rf /opt/build
 
 # Claude Desktop (official Linux beta) - add to the host menu with
-# `podman/export-app.sh --persist-work base <dir> claude-desktop`
+# `podman/export-app.sh --persist-work aibase <dir> claude-desktop`
 COPY scripts/install-claude-desktop.sh /opt/build/
 RUN bash /opt/build/install-claude-desktop.sh && rm -rf /opt/build
 
@@ -39,7 +39,7 @@ RUN bash /opt/build/install-t3-desktop.sh && rm -rf /opt/build
 
 # Per-pod GUI window identity: ai-env-color resolves this sandbox's colour + app_id so the
 # GUI launchers can tint/tag their windows (chrome --set-user-color, --class=aidev-<env>).
-COPY base/ai-env-color /usr/local/bin/ai-env-color
+COPY aibase/ai-env-color /usr/local/bin/ai-env-color
 RUN chmod +x /usr/local/bin/ai-env-color
 
 # GUI apps launchable to the host under run-sandboxed --gui: Meld, Lite XL, plus the
@@ -49,15 +49,15 @@ RUN bash /opt/build/install-desktop-apps.sh && rm -rf /opt/build
 
 # Terminal: git-aware prompt with container title + per-shell bash history (hist-* helpers),
 # plus the `tools` command + first-shell banner (welcome.sh is sourced by install-terminal.sh)
-COPY base/bash_history.sh base/terminal_prompt.sh base/welcome.sh /etc/ai-dev/bash/
+COPY aibase/bash_history.sh aibase/terminal_prompt.sh aibase/welcome.sh /etc/ai-dev/bash/
 COPY scripts/install-terminal.sh /opt/build/
 RUN bash /opt/build/install-terminal.sh && rm -rf /opt/build
 
 # `tools`: per-kit index of available commands, assembled from /etc/ai-dev/tools.d/ sections
 # (each kit appends its own). /etc/ai-dev/kit names the image in the banner title.
-COPY base/tools /usr/local/bin/tools
-COPY base/tools.d/10-base.txt /etc/ai-dev/tools.d/
-RUN chmod +x /usr/local/bin/tools && echo base > /etc/ai-dev/kit
+COPY aibase/tools /usr/local/bin/tools
+COPY aibase/tools.d/10-aibase.txt /etc/ai-dev/tools.d/
+RUN chmod +x /usr/local/bin/tools && echo aibase > /etc/ai-dev/kit
 
 # WezTerm — GPU terminal, launchable to the host desktop under run-sandboxed --gui
 COPY scripts/install-wezterm.sh /opt/build/
@@ -83,5 +83,5 @@ RUN chown -R ubuntu:ubuntu /opt/npm
 ENV LANG=en_US.UTF-8 \
     LC_ALL=en_US.UTF-8
 
-LABEL org.opencontainers.image.title="ai-base" \
+LABEL org.opencontainers.image.title="ai-aibase" \
       org.opencontainers.image.description="AI dev base: Claude Code, Codex, Pi, T3, Antigravity (agy) CLIs, Claude Desktop, ChatGPT/Codex desktop, T3 Code desktop, Chrome, Meld, Lite XL, WezTerm, rtk, agent-browser, Node LTS"

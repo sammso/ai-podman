@@ -17,8 +17,8 @@ _sb_names() {
 _sb_kit_of() {
     local img
     img=$(podman inspect -f '{{.ImageName}}' "${_SB_PREFIX}$1" 2>/dev/null) || return 1
-    img="${img##*/}"        # ai-java:latest
-    img="${img%:*}"         # ai-java
+    img="${img##*/}"        # ai-liferay:latest
+    img="${img%:*}"         # ai-liferay
     printf '%s' "${img#ai-}"
 }
 
@@ -26,10 +26,10 @@ _sb_kit_of() {
 _sb_gui_apps() {
     local base=(chrome claude-desktop chatgpt t3code meld lite-xl wezterm)
     case "$1" in
-        java)    printf '%s\n' "${base[@]}" idea ;;
+        liferay) printf '%s\n' "${base[@]}" idea ;;
         node)    printf '%s\n' "${base[@]}" code webstorm ;;
         android) printf '%s\n' "${base[@]}" studio ;;
-        *)       printf '%s\n' "${base[@]}" ;;   # base, dev, unknown
+        *)       printf '%s\n' "${base[@]}" ;;   # aibase, dev, unknown
     esac
 }
 
@@ -118,7 +118,7 @@ _sb_complete() {
             connect|c|stop|rm|remove)
                 mapfile -t COMPREPLY < <(compgen -W "$(_sb_names)" -- "$cur") ;;
             run)
-                mapfile -t COMPREPLY < <(compgen -W "base java dev android node --gui --persist-work --host-network" -- "$cur") ;;
+                mapfile -t COMPREPLY < <(compgen -W "aibase liferay dev android node --gui --persist-work --host-network" -- "$cur") ;;
             export)
                 if [[ $COMP_CWORD -eq 2 ]]; then
                     mapfile -t COMPREPLY < <(compgen -W "$(_sb_names) --remove --no-start" -- "$cur")

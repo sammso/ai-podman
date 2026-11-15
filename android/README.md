@@ -2,12 +2,12 @@
 
 Android development kit. Part of [AI Development Containers](../README.md); shared run model,
 persistence and GUI plumbing live in [docs/TECHNICAL.md](../docs/TECHNICAL.md). Builds `FROM
-localhost/ai-base`, so all of base's tools ([AI CLIs, GUI apps, Node LTS, …](../base/README.md))
+localhost/ai-aibase`, so all of base's tools ([AI CLIs, GUI apps, Node LTS, …](../aibase/README.md))
 are here too. Run **`tools`** inside the container to list its commands.
 
 ## Technical
 
-- `FROM localhost/ai-base`; Temurin **JDK 17** default (Android's supported build JDK; 21/25 also
+- `FROM localhost/ai-aibase`; Temurin **JDK 17** default (Android's supported build JDK; 21/25 also
   available via SDKMAN).
 - **Android SDK** at `ANDROID_HOME=/opt/android-sdk` — `platform-tools` (adb), `build-tools;36`,
   `platforms;android-36` + `android-35`, `emulator`, and a `google_apis/x86_64` system image.

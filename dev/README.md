@@ -2,12 +2,12 @@
 
 General-purpose dev kit. Part of [AI Development Containers](../README.md); shared run model,
 persistence and GUI plumbing live in [docs/TECHNICAL.md](../docs/TECHNICAL.md). Builds `FROM
-localhost/ai-base`, so all of base's tools ([AI CLIs, GUI apps, Node LTS, …](../base/README.md))
+localhost/ai-aibase`, so all of base's tools ([AI CLIs, GUI apps, Node LTS, …](../aibase/README.md))
 are here too. Run **`tools`** inside the container to list its commands.
 
 ## Technical
 
-- `FROM localhost/ai-base`; adds Temurin **JDK 17/21/25** via SDKMAN (default **21**).
+- `FROM localhost/ai-aibase`; adds Temurin **JDK 17/21/25** via SDKMAN (default **21**).
 - Node/NPM LTS, git and build tools are inherited from base — nothing extra needed for
   JavaScript/React Native work.
 

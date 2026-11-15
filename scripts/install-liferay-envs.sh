@@ -1,11 +1,11 @@
 #!/bin/bash
-# Liferay bundle plumbing for the java image: the shared bundle resolver
+# Liferay bundle plumbing for the liferay image: the shared bundle resolver
 # (/usr/local/lib/liferay-bundle.sh) and the `liferay-download` command, which fetches a
 # bundle .tar.gz into ~/liferay/downloads.
 #
 # The environment lifecycle commands (liferay-env-create / -start / -stop / -up / -down /
-# -status) are NOT generated here — they are the canonical scripts in java/scripts/, COPYed
-# into /usr/local/bin by java/Containerfile (that COPY runs after this script, so it wins).
+# -status) are NOT generated here — they are the canonical scripts in liferay/scripts/, COPYed
+# into /usr/local/bin by liferay/Containerfile (that COPY runs after this script, so it wins).
 set -euo pipefail
 
 # --- shared bundle resolver (sourced by liferay-download) ---

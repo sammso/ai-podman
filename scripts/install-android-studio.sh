@@ -18,7 +18,7 @@ rm studio.tar.gz
 chmod -R a+rX /opt/android-studio
 
 # Launcher: prefer the current bin/studio, fall back to bin/studio.sh. Routed through
-# run-detached (from ai-base) so it launches off the terminal, like the other GUI apps.
+# run-detached (from ai-aibase) so it launches off the terminal, like the other GUI apps.
 LAUNCHER=/opt/android-studio/bin/studio
 [[ -x "$LAUNCHER" ]] || LAUNCHER=/opt/android-studio/bin/studio.sh
 cat > /usr/local/bin/studio <<EOF

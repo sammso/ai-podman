@@ -2,8 +2,8 @@
 # Build the AI development images in dependency order.
 #
 # Usage:
-#   ./build.sh                 build everything (base first)
-#   ./build.sh base|java|dev|android|node   build one target (base is NOT auto-rebuilt)
+#   ./build.sh                 build everything (aibase first)
+#   ./build.sh aibase|liferay|dev|android|node   build one target (aibase is NOT auto-rebuilt)
 #   ./build.sh --no-cache [target]            pass --no-cache to podman build
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -17,7 +17,7 @@ fi
 if [[ $# -gt 0 ]]; then
     TARGETS=("$@")
 else
-    TARGETS=(base java dev android node)
+    TARGETS=(aibase liferay dev android node)
 fi
 
 build_one() {
@@ -31,8 +31,8 @@ build_one() {
 
 for kit in "${TARGETS[@]}"; do
     case "$kit" in
-        base|java|dev|android|node) build_one "$kit" ;;
-        *) echo "Unknown target: $kit (expected base|java|dev|android|node)" >&2; exit 1 ;;
+        aibase|liferay|dev|android|node) build_one "$kit" ;;
+        *) echo "Unknown target: $kit (expected aibase|liferay|dev|android|node)" >&2; exit 1 ;;
     esac
 done
 

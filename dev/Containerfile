@@ -1,6 +1,6 @@
-# localhost/ai-dev — general dev kit on top of ai-base.
-# Temurin JDK 17/21/25 (default 21) via SDKMAN; Node/NPM LTS inherited from ai-base.
-FROM localhost/ai-base:latest
+# localhost/ai-dev — general dev kit on top of ai-aibase.
+# Temurin JDK 17/21/25 (default 21) via SDKMAN; Node/NPM LTS inherited from ai-aibase.
+FROM localhost/ai-aibase:latest
 
 COPY scripts/install-jdks.sh /opt/build/
 

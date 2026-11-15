@@ -1,20 +1,20 @@
-# ai-java
+# ai-liferay
 
 Java / Liferay development kit. Part of [AI Development Containers](../README.md); shared run
 model, persistence and GUI plumbing live in [docs/TECHNICAL.md](../docs/TECHNICAL.md). Builds
-`FROM localhost/ai-base`, so all of base's tools ([AI CLIs, GUI apps, …](../base/README.md)) are
+`FROM localhost/ai-aibase`, so all of base's tools ([AI CLIs, GUI apps, …](../aibase/README.md)) are
 here too. Run **`tools`** inside the container to list its commands.
 
 ## Technical
 
-- `FROM localhost/ai-base`; adds Temurin **JDK 17/21/25** via SDKMAN (`/opt/sdkman`, default 21),
+- `FROM localhost/ai-aibase`; adds Temurin **JDK 17/21/25** via SDKMAN (`/opt/sdkman`, default 21),
   Gradle and Maven, and the **Blade CLI** (a system-wide `/opt/blade/blade.jar` + `blade`
   wrapper). SDKMAN's JDKs register as `17/21/25-sys` (the apt-installed Temurin builds).
 - **IntelliJ IDEA Ultimate** under `/opt`; **PostgreSQL** and **MinIO** run as the container
   user with data under `$HOME`; **SQLLine** (JDBC client) + the Postgres JDBC driver.
 - The **Liferay command set** (`liferay-common.sh`, `liferay-env-create`, `liferay-start`,
   `liferay-stop`, `liferay-up`, `liferay-down`, `liferay-status`) is baked into `/usr/local/bin`
-  by `java/Containerfile`. The build helper `scripts/install-liferay-envs.sh` only generates
+  by `liferay/Containerfile`. The build helper `scripts/install-liferay-envs.sh` only generates
   `liferay-download` + the shared bundle resolver (`/usr/local/lib/liferay-bundle.sh`); the
   Containerfile COPYs the canonical scripts over the top. Their internals (design, exit codes,
   port sets) are documented in **[scripts/README.md](scripts/README.md)**.
@@ -32,13 +32,13 @@ sdk default java 17-sys    # persist the default
 
 Launch with `idea` (open the project on `/work`). It needs a JetBrains subscription (30-day
 trial otherwise); add the Liferay plugin from the IDE Marketplace. Its JBR uses X11, so a
-**named** java sandbox (`connect-sandboxed.sh`) already gets `--gui --x11` automatically; for
-one-shot use run `run-sandboxed.sh --gui --x11 --persist-work java ~/proj idea`.
+**named** liferay sandbox (`connect-sandboxed.sh`) already gets `--gui --x11` automatically; for
+one-shot use run `run-sandboxed.sh --gui --x11 --persist-work liferay ~/proj idea`.
 
 ## Databases: PostgreSQL, MinIO, SQLLine
 
 ```bash
-podman/run-sandboxed.sh --persist-work --host-network java ~/projects/portal
+podman/run-sandboxed.sh --persist-work --host-network liferay ~/projects/portal
 # inside the container:
 pg-start        # PostgreSQL  :5432   data in /work/.local/share/postgres
 minio-start     # MinIO S3 :9000 / console :9001 (minioadmin/minioadmin)
@@ -52,7 +52,7 @@ pg-sql lportal  # SQLLine (JDBC) shell on the local DB
 
 ## Liferay: services and remote publishing
 
-**Hostname aliases.** A java sandbox resolves `staging.local`, `live.local` and `liferay.local`
+**Hostname aliases.** A liferay sandbox resolves `staging.local`, `live.local` and `liferay.local`
 to `127.0.0.1` (added via podman `--add-host`). Reach an environment by its port under the
 matching name — `staging.local:20080`, `live.local:21080` — which gives staging and live
 **separate cookie domains**, so you can stay logged into both portals at once without their
@@ -73,9 +73,9 @@ the running envs on **:80**, so you can browse them portless:
 proxy-start     # start the :80 proxy   |   proxy-stop to stop it
 ```
 
-Because binding `:80` needs the container's **own** network namespace, run the java sandbox
+Because binding `:80` needs the container's **own** network namespace, run the liferay sandbox
 **without `--host-network`** (the default) and browse from the **in-container** Chrome/WebStorm/
-IDEA — `run-sandboxed.sh` gives the java kit the `net.ipv4.ip_unprivileged_port_start=0` sysctl so
+IDEA — `run-sandboxed.sh` gives the liferay kit the `net.ipv4.ip_unprivileged_port_start=0` sysctl so
 the unprivileged user can bind `:80` (skipped under `--host-network`, where `proxy-start` will
 tell you to drop that flag). Envs created by `liferay-env-create` set `virtual.hosts.valid.hosts=*`
 so Liferay accepts the proxied Host; **existing** envs need that line added to `portal-ext.properties`
