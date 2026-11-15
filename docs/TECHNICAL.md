@@ -14,12 +14,13 @@ one place.
 ```
 ubuntu:24.04
     └── localhost/ai-aibase          AI CLIs, Claude Desktop, ChatGPT/Codex desktop, T3 Code desktop,
-            │                       Chrome, Meld, Lite XL, WezTerm, rtk, agent-browser, Node 22 LTS, git
-            ├── localhost/ai-liferay       + JDK 17/21/25, Gradle, Maven, Blade, IntelliJ,
-            │                             PostgreSQL, MinIO, SQLLine, Liferay stack
-            ├── localhost/ai-dev        + JDK 17/21/25 (default 21)
-            ├── localhost/ai-android    + Android Studio, Android SDK + emulator, Flutter
-            └── localhost/ai-node       + fnm (switchable Node), VS Code, WebStorm
+            │                        Herdr app, Chrome, Meld, Lite XL, WezTerm, rtk, agent-browser,
+            │                        Node 22 LTS, git
+            ├── localhost/ai-liferay + JDK 17/21/25, Gradle, Maven, Blade, IntelliJ,
+            │                          PostgreSQL, MinIO, SQLLine, Liferay stack
+            ├── localhost/ai-dev     + JDK 17/21/25 (default 21)
+            ├── localhost/ai-android + Android Studio, Android SDK + emulator, Flutter
+            └── localhost/ai-node    + fnm (switchable Node), VS Code, WebStorm
 ```
 
 Each `FROM localhost/ai-aibase:latest`; base is `FROM ubuntu:24.04`. Because the kits share a
@@ -236,8 +237,8 @@ spec: a per-sandbox category `X-AIDev-<name>`, a `.directory` under
 `kbuildsycoca6` refreshes KDE's cache). `--regroup` moves launchers created before this into their
 submenus.
 
-`<app>` is the in-container launcher command (`chrome`, `claude-desktop`, `chatgpt`, `t3code`, `code`, `idea`,
-`webstorm`, `studio`, `meld`, `lite-xl`, `wezterm`). The exec re-passes the Wayland/X11 env and
+`<app>` is the in-container launcher command (`chrome`, `claude-desktop`, `chatgpt`, `t3code`, `herdr-app`, `code`,
+`idea`, `webstorm`, `studio`, `meld`, `lite-xl`, `wezterm`). The exec re-passes the Wayland/X11 env and
 `AI_KIT=<name>` (so the [per-pod colour](#recognizing-container-windows-by-colour) resolves). The
 sandbox must have been created **with GUI** — its `sandbox.conf` profile must include `gui` — for
 exec'd apps to display; a sandbox made without GUI has no Wayland socket to reach.

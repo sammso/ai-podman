@@ -108,6 +108,7 @@ Launched in the background, detached from the terminal (logs in $XDG_RUNTIME_DIR
   claude-desktop  Claude Desktop (add --no-sandbox if the Electron sandbox refuses)
   chatgpt         ChatGPT desktop (OpenAI; bundles Codex — add --no-sandbox if it refuses)
   t3code          T3 Code desktop (control plane for coding agents; add --no-sandbox if it refuses)
+  herdr-app       Herdr desktop — spaces/tabs of terminals + agents sidebar (needs Vulkan)
   meld            Meld visual diff / merge tool
   lite-xl         Lite XL editor
   wezterm         GPU-accelerated terminal (opens a shell in the container)

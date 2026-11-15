@@ -24,7 +24,7 @@ _sb_kit_of() {
 
 # GUI launcher commands available in a kit: base apps + kit extras.
 _sb_gui_apps() {
-    local base=(chrome claude-desktop chatgpt t3code meld lite-xl wezterm)
+    local base=(chrome claude-desktop chatgpt t3code herdr-app meld lite-xl wezterm)
     case "$1" in
         liferay) printf '%s\n' "${base[@]}" idea ;;
         node)    printf '%s\n' "${base[@]}" code webstorm ;;

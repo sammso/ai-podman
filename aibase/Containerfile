@@ -67,7 +67,8 @@ RUN bash /opt/build/install-wezterm.sh && rm -rf /opt/build
 COPY scripts/install-rtk.sh /opt/build/
 RUN bash /opt/build/install-rtk.sh && rm -rf /opt/build
 
-# herdr — background runtime that keeps coding agents running persistently (herdr.dev)
+# herdr — background runtime that keeps coding agents running persistently (herdr.dev), plus
+# the Herdr desktop app (herdr-app) and the herdr-core (`hc`) it runs on
 COPY scripts/install-herdr.sh /opt/build/
 RUN bash /opt/build/install-herdr.sh && rm -rf /opt/build
 
@@ -84,4 +85,4 @@ ENV LANG=en_US.UTF-8 \
     LC_ALL=en_US.UTF-8
 
 LABEL org.opencontainers.image.title="ai-aibase" \
-      org.opencontainers.image.description="AI dev base: Claude Code, Codex, Pi, T3, Antigravity (agy) CLIs, Claude Desktop, ChatGPT/Codex desktop, T3 Code desktop, Chrome, Meld, Lite XL, WezTerm, rtk, agent-browser, Node LTS"
+      org.opencontainers.image.description="AI dev base: Claude Code, Codex, Pi, T3, Antigravity (agy) CLIs, Claude Desktop, ChatGPT/Codex desktop, T3 Code desktop, Herdr app, Chrome, Meld, Lite XL, WezTerm, rtk, herdr, agent-browser, Node LTS"

@@ -10,7 +10,7 @@ essentials. Three dev-kit images build on it:
 
 | Image | Adds |
 |-------|------|
-| [`localhost/ai-aibase`](aibase/README.md) | Claude/Codex/Pi/T3/Antigravity (`agy`) CLIs, Claude Desktop, ChatGPT/Codex desktop, T3 Code desktop, Chrome, Meld, Lite XL, WezTerm, rtk, agent-browser, Node 22 LTS, git, build tools |
+| [`localhost/ai-aibase`](aibase/README.md) | Claude/Codex/Pi/T3/Antigravity (`agy`) CLIs, Claude Desktop, ChatGPT/Codex desktop, T3 Code desktop, Herdr app, Chrome, Meld, Lite XL, WezTerm, rtk, herdr, agent-browser, Node 22 LTS, git, build tools |
 | [`localhost/ai-liferay`](liferay/README.md) | IntelliJ IDEA Ultimate, JDK 17/21/25, Gradle, Maven, PostgreSQL, MinIO, SQLLine — plus a full Liferay stack |
 | [`localhost/ai-dev`](dev/README.md) | Temurin JDK 17/21/25 (default 21); Node/NPM LTS from base |
 | [`localhost/ai-android`](android/README.md) | Android Studio, JDK 17 default, Android SDK + emulator, Flutter, React Native-ready |

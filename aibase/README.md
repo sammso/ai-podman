@@ -49,6 +49,13 @@ Code, Codex, …) running continuously — persistent sessions, status tracking,
 coordination across workspaces. The single binary is installed system-wide; run `herdr` to start
 the server / manage agents.
 
+The **Herdr desktop app** (`herdr-app`, [herdr-app](https://github.com/herdrdev/herdr-app)) is the
+GUI: spaces/tabs/panes of terminals and an agents sidebar (working / blocked / done). Its terminals
+run in **herdr-core** (`hc`, also installed), so closing the window leaves them running. Run
+`herdr-app` under `--gui` to open the window (wgpu — uses Vulkan/EGL via `/dev/dri`); subcommands
+such as `herdr-app status` / `herdr-app ls` inspect the open window. Both are pinned in
+`scripts/install-herdr.sh`; the in-app updater can't replace the system copy — rebuild to bump.
+
 ### Node & CLI essentials
 
 Node 22 LTS + npm, git, and common build tools come from base and are available in every kit
@@ -74,6 +81,7 @@ Chromium/Electron launchers also try a per-pod `aidev-<env>` app_id for composit
 | `claude-desktop` | Claude Desktop (add `--no-sandbox` if the Electron sandbox refuses) |
 | `chatgpt` | ChatGPT desktop (OpenAI; bundles Codex — add `--no-sandbox` if it refuses) |
 | `t3code` | T3 Code desktop (control plane for coding agents — add `--no-sandbox` if it refuses) |
+| `herdr-app` | Herdr desktop (terminals + coding agents; runs on herdr-core `hc`) |
 | `meld` | Meld visual diff / merge tool |
 | `lite-xl` | Lite XL editor |
 | `wezterm` | GPU terminal (opens a shell inside the container) |
