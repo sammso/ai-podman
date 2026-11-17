@@ -48,11 +48,15 @@ RUN bash /opt/build/install-liferay-proxy.sh && rm -rf /opt/build
 # bundle resolver. liferay-common.sh is sourced by the others from the same dir (non-exec).
 COPY liferay/scripts/liferay-common.sh liferay/scripts/liferay-env-create \
      liferay/scripts/liferay-start liferay/scripts/liferay-stop liferay/scripts/liferay-up \
-     liferay/scripts/liferay-down liferay/scripts/liferay-status liferay/scripts/stop-all /usr/local/bin/
+     liferay/scripts/liferay-down liferay/scripts/liferay-status liferay/scripts/stop-all \
+     liferay/scripts/liferay-log liferay/scripts/liferay-tomcat-log \
+     liferay/scripts/liferay-db-schema liferay/scripts/liferay-db-backup /usr/local/bin/
 RUN chmod +x /usr/local/bin/liferay-env-create /usr/local/bin/liferay-start \
              /usr/local/bin/liferay-stop /usr/local/bin/liferay-up \
              /usr/local/bin/liferay-down /usr/local/bin/liferay-status \
-             /usr/local/bin/stop-all
+             /usr/local/bin/stop-all \
+             /usr/local/bin/liferay-log /usr/local/bin/liferay-tomcat-log \
+             /usr/local/bin/liferay-db-schema /usr/local/bin/liferay-db-backup
 
 # `tools` banner: append the liferay section and name the image
 COPY liferay/tools.d/40-liferay.txt /etc/ai-dev/tools.d/

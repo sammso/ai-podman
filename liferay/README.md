@@ -13,7 +13,8 @@ here too. Run **`tools`** inside the container to list its commands.
 - **IntelliJ IDEA Ultimate** under `/opt`; **PostgreSQL** and **MinIO** run as the container
   user with data under `$HOME`; **SQLLine** (JDBC client) + the Postgres JDBC driver.
 - The **Liferay command set** (`liferay-common.sh`, `liferay-env-create`, `liferay-start`,
-  `liferay-stop`, `liferay-up`, `liferay-down`, `liferay-status`) is baked into `/usr/local/bin`
+  `liferay-stop`, `liferay-up`, `liferay-down`, `liferay-status`,
+  `liferay-log`, `liferay-tomcat-log`, `liferay-db-schema`, `liferay-db-backup`, `stop-all`) is baked into `/usr/local/bin`
   by `liferay/Containerfile`. The build helper `scripts/install-liferay-envs.sh` only generates
   `liferay-download` + the shared bundle resolver (`/usr/local/lib/liferay-bundle.sh`); the
   Containerfile COPYs the canonical scripts over the top. Their internals (design, exit codes,
@@ -119,6 +120,24 @@ low-level `liferay-start`/`liferay-stop` (which just call Tomcat's start/shutdow
 **`stop-all`** stops every running service in one go — Liferay staging/live, the Caddy proxy,
 MinIO, then PostgreSQL last (it's what the Liferay JVMs use). It's idempotent: anything already
 stopped is just reported.
+
+**Logs.** `liferay-log [env]` follows the portal log (newest `~/liferay/<env>/logs/liferay.*.log`);
+`liferay-tomcat-log [env]` follows Tomcat's `catalina.out`. Env defaults to staging; any extra
+arguments go to `tail` (default `-n 200`), e.g. `liferay-log live -n 1000`.
+
+**Database dumps.** Credentials and DB name are read from the env's `portal-ext.properties`
+(default `liferay`/`admin`, `lportal_<env>`); PostgreSQL must be running.
+
+```bash
+liferay-db-schema staging               # structure only -> ~/liferay/backups/staging-schema-<ts>.sql
+liferay-db-backup live                  # full backup    -> ~/liferay/backups/live-<ts>.dump
+liferay-db-backup live /work/live.dump  # explicit output file
+pg_restore -h localhost -U liferay -d lportal_live --no-owner --clean --if-exists /work/live.dump
+```
+
+The schema dump is plain SQL (`--schema-only --no-owner --no-privileges`, diffable); the full
+backup is pg_dump custom format (compressed, restore with `pg_restore`). Dumps are written to a
+`.partial` file and renamed on success, so a failed run never leaves a truncated file.
 
 **Download vs install.** `liferay-download [dxp|ce] [release]` is the only step that hits the
 repository — it caches the bundle in `~/liferay/downloads` and prints the tarball path.

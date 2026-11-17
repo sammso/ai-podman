@@ -1,0 +1,41 @@
+#!/bin/bash
+# Full database backup (structure + data): liferay-db-backup [staging|live] [outfile]
+#
+# pg_dump custom format (compressed; restore with pg_restore), without owner/privilege
+# statements. Default output: $LIFERAY_HOME_DIR/backups/<env>-<timestamp>.dump
+#
+# Credentials and database name come from the env's portal-ext.properties, so this
+# follows any LIFERAY_DB_* overrides the env was created with.
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/liferay-common.sh"
+
+ENV_NAME="${1:-staging}"
+env_base "$ENV_NAME" >/dev/null || exit 1
+
+ENV_DIR=$(env_dir "$ENV_NAME")
+[[ -d "$ENV_DIR" ]] || { say_err "$ENV_DIR not found — create it with liferay-env-create"; exit 1; }
+
+load_db_config "$ENV_NAME" \
+    || { say_err "'$ENV_NAME' is not configured for a local PostgreSQL (see $ENV_DIR/portal-ext.properties)"; exit 1; }
+pg_up || { say_err "PostgreSQL is not running — start it with pg-start"; exit 1; }
+if ! db_connect_ok; then
+    say_err "cannot connect to '$DB_NAME' as '$DB_USER':"
+    db_connect_error | sed 's/^/    /' >&2
+    exit 1
+fi
+
+OUT="${2:-$LIFERAY_HOME_DIR/backups/${ENV_NAME}-$(date +%Y%m%d-%H%M%S).dump}"
+mkdir -p "$(dirname "$OUT")"
+
+# Dump to a temp name and rename on success, so a failed dump never leaves a
+# truncated file that looks like a good one.
+TMP="$OUT.partial"
+trap 'rm -f "$TMP"' EXIT
+say_run "pg_dump --format=custom --no-owner --no-privileges $DB_NAME"
+PGPASSWORD="$DB_PASS" pg_dump --format=custom --no-owner --no-privileges \
+    -h localhost -U "$DB_USER" -d "$DB_NAME" -f "$TMP"
+mv "$TMP" "$OUT"
+trap - EXIT
+
+say_ok "backup of '$DB_NAME' written: $OUT ($(du -h "$OUT" | cut -f1))"
+echo "  restore: pg_restore -h localhost -U $DB_USER -d <db> --no-owner --clean --if-exists $OUT"

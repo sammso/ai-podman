@@ -13,6 +13,10 @@ Liferay
   liferay-download                 fetch a bundle .tar.gz (prints its path)
   liferay-env-create <t> [env]     create staging/live from a tarball
   liferay-up / -down / -status     run / stop / inspect a Liferay environment
+  liferay-log [env]                follow the portal log (liferay.*.log)
+  liferay-tomcat-log [env]         follow Tomcat's catalina.out
+  liferay-db-schema [env] [file]   dump DB structure only (.sql) -> ~/liferay/backups
+  liferay-db-backup [env] [file]   full DB backup (pg_dump -Fc .dump) -> ~/liferay/backups
   proxy-start / proxy-stop         :80 proxy — staging.local/liferay.local -> staging,
                                    live.local -> live  (run liferay without --host-network)
   stop-all                         stop every running service (Liferay, proxy, MinIO, PostgreSQL)
