@@ -113,14 +113,26 @@ sandbox_build_args() {
 
     # Hostname aliases -> 127.0.0.1. Podman regenerates /etc/hosts and the container is
     # unprivileged, so --add-host (applied at creation) is the only way to add them. The liferay kit
-    # ships staging.local/live.local/liferay.local so Liferay staging and live get separate cookie
-    # domains (reach them by port, e.g. staging.local:20080). Override with
+    # ships staging.local/live.local/liferay.local so Liferay environments get separate cookie
+    # domains (reach them by port, e.g. staging.local:20080), plus <env>.local for every env the
+    # project defined with liferay-env-define (<project>/liferay/environments, read only under
+    # --persist-work where that is the container's ~/liferay). Override with
     # AI_HOST_ALIASES="a.local b.local", or AI_HOST_ALIASES="" to disable.
     if [[ -n "${AI_HOST_ALIASES+x}" ]]; then
         host_aliases="$AI_HOST_ALIASES"
     else
         case "$KIT" in
-            liferay) host_aliases="staging.local live.local liferay.local" ;;
+            liferay)
+                host_aliases="staging.local live.local liferay.local"
+                local envs_file="$PROJECT_DIR/liferay/environments" _n _rest
+                if [[ $PERSIST_WORK -eq 1 && -f "$envs_file" ]]; then
+                    # Project data: accept only names matching liferay-common.sh's ENV_NAME_RE.
+                    while read -r _n _rest; do
+                        [[ "$_n" =~ ^[a-z][a-z0-9]{0,19}$ ]] || continue
+                        [[ " $host_aliases " == *" $_n.local "* ]] || host_aliases+=" $_n.local"
+                    done < "$envs_file"
+                fi
+                ;;
             *)    host_aliases="" ;;
         esac
     fi

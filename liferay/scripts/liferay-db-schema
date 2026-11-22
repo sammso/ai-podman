@@ -1,5 +1,5 @@
 #!/bin/bash
-# Dump the database STRUCTURE only (no data): liferay-db-schema [staging|live] [outfile]
+# Dump the database STRUCTURE only (no data): liferay-db-schema [env] [outfile]
 #
 # Plain SQL (diffable), without owner/privilege statements. Default output:
 # $LIFERAY_HOME_DIR/backups/<env>-schema-<timestamp>.sql

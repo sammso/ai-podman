@@ -1,5 +1,5 @@
 #!/bin/bash
-# Follow the Liferay portal log: liferay-log [staging|live] [tail args…]
+# Follow the Liferay portal log: liferay-log [env] [tail args…]
 #
 # Tails the newest $LIFERAY_HOME_DIR/<env>/logs/liferay.*.log (Liferay writes one
 # file per day). Extra arguments go to tail; without any, the last 200 lines are shown.

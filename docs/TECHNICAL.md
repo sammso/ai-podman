@@ -77,8 +77,9 @@ podman/run-sandboxed.sh --persist-work --host-network liferay ~/proj/portal
 `run-sandboxed.sh` is one-shot (`--rm`) — good for a quick command or a menu launcher.
 
 **Hostname aliases.** A kit may map friendly names to `127.0.0.1` via podman `--add-host`
-(added in `sandbox_build_args`). The **liferay** kit ships `staging.local`, `live.local` and
-`liferay.local` (separate cookie domains for Liferay staging vs live — see
+(added in `sandbox_build_args`). The **liferay** kit ships `staging.local`, `live.local`,
+`liferay.local`, plus `<env>.local` for each env in `<project>/liferay/environments` under
+`--persist-work` (separate cookie domains per Liferay environment — see
 [liferay/README.md](../liferay/README.md#liferay-services-and-remote-publishing)). Override the set for
 any kit with `AI_HOST_ALIASES="a.local b.local"`, or `AI_HOST_ALIASES=""` to disable. The liferay kit
 also gets `--sysctl net.ipv4.ip_unprivileged_port_start=0` (unless `--host-network`) so its Caddy

@@ -14,6 +14,7 @@ here too. Run **`tools`** inside the container to list its commands.
   user with data under `$HOME`; **SQLLine** (JDBC client) + the Postgres JDBC driver.
 - The **Liferay command set** (`liferay-common.sh`, `liferay-env-create`, `liferay-start`,
   `liferay-stop`, `liferay-up`, `liferay-down`, `liferay-status`,
+  `liferay-env-define`, `liferay-env-undefine`, `liferay-env-list`, `proxy-start`, `proxy-stop`,
   `liferay-log`, `liferay-tomcat-log`, `liferay-db-schema`, `liferay-db-backup`, `stop-all`) is baked into `/usr/local/bin`
   by `liferay/Containerfile`. The build helper `scripts/install-liferay-envs.sh` only generates
   `liferay-download` + the shared bundle resolver (`/usr/local/lib/liferay-bundle.sh`); the
@@ -53,25 +54,51 @@ pg-sql lportal  # SQLLine (JDBC) shell on the local DB
 
 ## Liferay: services and remote publishing
 
-**Hostname aliases.** A liferay sandbox resolves `staging.local`, `live.local` and `liferay.local`
-to `127.0.0.1` (added via podman `--add-host`). Reach an environment by its port under the
-matching name — `staging.local:20080`, `live.local:21080` — which gives staging and live
+**Environments.** `staging` (port base 20) and `live` (21) are built in. Define more — e.g. a
+`uat` or a second dev portal — with `liferay-env-define`; each gets its own port set, database
+`lportal_<name>`, sidecar port and hostnames, and every `liferay-*` command (up/down/status/log/
+db-*) accepts it:
+
+```bash
+liferay-env-list                        # defined envs: base, URL, installed, running
+liferay-env-define uat                  # next free base (22) -> http://localhost:22080
+liferay-env-define perf --base 30       # explicit base (22–59) -> :30080
+liferay-env-create "$BUNDLE" uat        # install it like any other env
+liferay-up uat
+liferay-env-undefine uat                # only after liferay-down uat && rm -rf ~/liferay/uat
+```
+
+Definitions live in `~/liferay/environments` (`<project>/liferay/environments` under
+`--persist-work`), one `name base` pair per line. Names are lowercase `a-z` then `a-z0-9` (max
+20) because they end up in a hostname and a database name. Undefining keeps the database (it
+prints the `dropdb` command).
+
+**Hostname aliases.** A liferay sandbox resolves `staging.local`, `live.local`, `liferay.local`
+and `<env>.local` for every env in `<project>/liferay/environments` to `127.0.0.1` (added via
+podman `--add-host` when the sandbox is **created** — recreate the sandbox after defining a new env
+to get its `.local` name; `<env>.localhost` needs no alias, see below). Reach an environment by its
+port under the matching name — `staging.local:20080`, `live.local:21080` — which gives each env
 **separate cookie domains**, so you can stay logged into both portals at once without their
 `localhost` sessions colliding. Override the set with `AI_HOST_ALIASES="a.local b.local"` (or
 `AI_HOST_ALIASES=""` to disable). Note: these just make the names resolve; to *map a Liferay
 site* to one of them you'd also set `virtual.hosts.valid.hosts` in the portal config, but plain
 access + cookie separation needs nothing extra.
 
-**Reverse proxy (port 80).** `proxy-start` runs a small Caddy proxy that maps those hostnames to
-the running envs on **:80**, so you can browse them portless:
+**Reverse proxy (port 80).** `proxy-start` runs a small Caddy proxy that maps hostnames to the
+envs on **:80**, so you can browse them portless. Its config is generated from the defined envs
+on every start (re-run `proxy-start` after `liferay-env-define`; it restarts a running proxy):
 
 | URL | → env |
 |-----|-------|
-| `http://staging.local` / `http://liferay.local` | staging (`localhost:20080`) |
-| `http://live.local` | live (`localhost:21080`) |
+| `http://staging.local` / `http://liferay.local` (or `.localhost`) | staging (`localhost:20080`) |
+| `http://live.local` / `http://live.localhost` | live (`localhost:21080`) |
+| `http://<env>.local` / `http://<env>.localhost` | `<env>` (`localhost:<base>080`) |
+
+`*.localhost` resolves to loopback in browsers without any `/etc/hosts` entry, so a freshly
+defined env is reachable at `http://<env>.localhost` immediately.
 
 ```bash
-proxy-start     # start the :80 proxy   |   proxy-stop to stop it
+proxy-start     # (re)start the :80 proxy   |   proxy-stop to stop it
 ```
 
 Because binding `:80` needs the container's **own** network namespace, run the liferay sandbox
@@ -92,7 +119,8 @@ localhost connections; connect as this user with
 
 ### Remote publishing (staging → live)
 
-Two Liferay environments run side by side on distinct port sets:
+The built-in environments run side by side on distinct port sets (user-defined envs follow the
+same `<base>NNN` pattern — see `liferay-env-list`):
 
 | Env     | HTTP  | Shutdown | SSL redirect | Gogo shell | ES sidecar | Database          |
 |---------|-------|----------|--------------|------------|------------|-------------------|
@@ -117,7 +145,7 @@ needs no separate step — Liferay boots its embedded Elasticsearch sidecar itse
 low-level `liferay-start`/`liferay-stop` (which just call Tomcat's start/shutdown), and
 `pg-start` still works standalone.
 
-**`stop-all`** stops every running service in one go — Liferay staging/live, the Caddy proxy,
+**`stop-all`** stops every running service in one go — every Liferay env, the Caddy proxy,
 MinIO, then PostgreSQL last (it's what the Liferay JVMs use). It's idempotent: anything already
 stopped is just reported.
 
@@ -141,9 +169,9 @@ backup is pg_dump custom format (compressed, restore with `pg_restore`). Dumps a
 
 **Download vs install.** `liferay-download [dxp|ce] [release]` is the only step that hits the
 repository — it caches the bundle in `~/liferay/downloads` and prints the tarball path.
-`liferay-env-create <path-to-bundle.tar.gz> [staging|live]` then **installs from that explicit
+`liferay-env-create <path-to-bundle.tar.gz> [env]` then **installs from that explicit
 path** (it never downloads and never guesses a directory). The env name is optional and defaults
-to **staging** — pass `live` for the second environment. Give it any tarball — a
+to **staging** — pass `live` or any env defined with `liferay-env-define`. Give it any tarball — a
 `liferay-download` result, or your own custom/offline build from anywhere on the filesystem.
 
 **Product is detected, not selected** — `liferay-env-create` reads the product (DXP vs CE) and
@@ -165,7 +193,7 @@ to *fetch*:
 `deploy/` folder automatically (also hot-deployable into `<project>/liferay/<env>/deploy/` while
 running).
 
-Bundles live under `<project>/liferay/<env>` and survive the run. Both environments share
+Bundles live under `<project>/liferay/<env>` and survive the run. All environments share
 `<project>/liferay/tunnel-secret` (`tunneling.servlet.shared.secret`), so remote publishing works
 out of the box: in staging, enable staging for the site under **Publishing → Staging → Remote
 Live** with host `localhost`, port `21080`, and the live site's ID. Note: two Liferays need

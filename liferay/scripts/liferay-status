@@ -1,6 +1,6 @@
 #!/bin/bash
-# Health report for the Liferay environments: liferay-status [staging|live]
-# Read-only — starts, stops and changes nothing. Defaults to both environments.
+# Health report for the Liferay environments: liferay-status [env]
+# Read-only — starts, stops and changes nothing. Defaults to every defined environment (see liferay-env-list).
 set -euo pipefail
 source "$(dirname "$(readlink -f "$0")")/liferay-common.sh"
 
@@ -8,7 +8,7 @@ if (($#)); then
     env_base "$1" >/dev/null || exit 1
     ENVS=("$1")
 else
-    ENVS=(staging live)
+    mapfile -t ENVS < <(env_names)
 fi
 
 # --- shared services ---------------------------------------------------------
@@ -21,7 +21,7 @@ for env_name in "${ENVS[@]}"; do
     echo
     echo "Environment '$env_name'"
     if [[ ! -d "$ENV_DIR" ]]; then
-        say_warn "not installed  ($ENV_DIR)  — create with: liferay-env-create $env_name"
+        say_warn "not installed  ($ENV_DIR)  — create with: liferay-env-create <bundle.tar.gz> $env_name"
         continue
     fi
 

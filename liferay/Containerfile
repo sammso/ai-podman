@@ -37,26 +37,28 @@ RUN bash /opt/build/install-sqlline.sh && rm -rf /opt/build
 COPY scripts/install-intellij.sh /opt/build/
 RUN bash /opt/build/install-intellij.sh && rm -rf /opt/build
 
-# Caddy reverse proxy (proxy-start/proxy-stop): staging.local/liferay.local -> :20080,
-# live.local -> :21080 on port 80 (run liferay WITHOUT --host-network so it can bind :80)
+# Caddy reverse proxy binary. proxy-start/proxy-stop (COPYed below) route <env>.local and
+# <env>.localhost to each environment on port 80 (run liferay WITHOUT --host-network to bind :80)
 COPY scripts/install-liferay-proxy.sh /opt/build/
 RUN bash /opt/build/install-liferay-proxy.sh && rm -rf /opt/build
 
-# Liferay lifecycle commands (the canonical set — env-create/start/stop plus self-healing
-# up/down/status). This COPY runs after install-liferay-envs.sh, so these override any
-# same-named scripts it generated; that generator now only emits liferay-download + the
-# bundle resolver. liferay-common.sh is sourced by the others from the same dir (non-exec).
-COPY liferay/scripts/liferay-common.sh liferay/scripts/liferay-env-create \
+# Liferay commands (the canonical set — environment registry define/undefine/list,
+# env-create/start/stop plus self-healing up/down/status, logs, DB dumps, the :80 proxy).
+# This COPY runs after install-liferay-envs.sh, so these override any same-named scripts it
+# generated; that generator now only emits liferay-download + the bundle resolver.
+# liferay-common.sh is sourced by the others from the same dir (non-exec).
+COPY liferay/scripts/liferay-common.sh \
+     liferay/scripts/liferay-env-define liferay/scripts/liferay-env-undefine \
+     liferay/scripts/liferay-env-list liferay/scripts/liferay-env-create \
      liferay/scripts/liferay-start liferay/scripts/liferay-stop liferay/scripts/liferay-up \
      liferay/scripts/liferay-down liferay/scripts/liferay-status liferay/scripts/stop-all \
      liferay/scripts/liferay-log liferay/scripts/liferay-tomcat-log \
-     liferay/scripts/liferay-db-schema liferay/scripts/liferay-db-backup /usr/local/bin/
-RUN chmod +x /usr/local/bin/liferay-env-create /usr/local/bin/liferay-start \
-             /usr/local/bin/liferay-stop /usr/local/bin/liferay-up \
-             /usr/local/bin/liferay-down /usr/local/bin/liferay-status \
-             /usr/local/bin/stop-all \
-             /usr/local/bin/liferay-log /usr/local/bin/liferay-tomcat-log \
-             /usr/local/bin/liferay-db-schema /usr/local/bin/liferay-db-backup
+     liferay/scripts/liferay-db-schema liferay/scripts/liferay-db-backup \
+     liferay/scripts/proxy-start liferay/scripts/proxy-stop /usr/local/bin/
+RUN cd /usr/local/bin && chmod +x liferay-env-define liferay-env-undefine liferay-env-list \
+        liferay-env-create liferay-start liferay-stop liferay-up liferay-down liferay-status \
+        stop-all liferay-log liferay-tomcat-log liferay-db-schema liferay-db-backup \
+        proxy-start proxy-stop
 
 # `tools` banner: append the liferay section and name the image
 COPY liferay/tools.d/40-liferay.txt /etc/ai-dev/tools.d/

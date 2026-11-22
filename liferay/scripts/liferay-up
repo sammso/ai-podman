@@ -1,5 +1,5 @@
 #!/bin/bash
-# Self-healing start for a Liferay environment: liferay-up <staging|live> [--restart] [--timeout N]
+# Self-healing start for a Liferay environment: liferay-up <env> [--restart] [--timeout N]
 #
 # Safe to run repeatedly. Reports honestly when the environment is already up,
 # fixes missing dependencies (PostgreSQL, role, database), and only claims success
@@ -13,7 +13,7 @@ set -euo pipefail
 BIN_DIR=$(dirname "$(readlink -f "$0")")
 source "$BIN_DIR/liferay-common.sh"
 
-usage() { echo "usage: liferay-up <staging|live> [--restart] [--timeout SECONDS]" >&2; exit 1; }
+usage() { echo "usage: liferay-up <env> [--restart] [--timeout SECONDS]" >&2; exit 1; }
 
 # 300s is optimistic for a DXP first boot (schema creation + sidecar unpack +
 # module install runs 3-8 min). The wait returns the moment the portal serves and

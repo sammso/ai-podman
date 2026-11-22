@@ -1,0 +1,54 @@
+#!/bin/bash
+# Define a new Liferay environment: liferay-env-define <name> [--base NN]
+#
+# Registers <name> with its own port base in ~/liferay/environments (staging=20 and
+# live=21 are built in). Ports: HTTP <base>080, shutdown <base>005, Gogo <base>311,
+# ES sidecar <base>201. Without --base the lowest free base in 22–59 is used.
+# Defining only reserves the name and ports — install it with liferay-env-create.
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/liferay-common.sh"
+
+usage() { echo "usage: liferay-env-define <name> [--base NN]   (name: a-z then a-z/0-9, max 20; base $ENV_BASE_MIN-$ENV_BASE_MAX)" >&2; exit 1; }
+
+NAME="" BASE=""
+while (($#)); do
+    case "$1" in
+        --base)   BASE="${2:-}"; shift 2 || usage ;;
+        --base=*) BASE="${1#--base=}"; shift ;;
+        -h|--help) usage ;;
+        -*) say_err "unknown option: $1"; usage ;;
+        *) [[ -z "$NAME" ]] || usage; NAME="$1"; shift ;;
+    esac
+done
+[[ -n "$NAME" ]] || usage
+
+env_valid_name "$NAME" || { say_err "invalid name '$NAME' — use lowercase a-z then a-z/0-9 (max 20), e.g. uat, dev2"; exit 1; }
+if env_defined "$NAME"; then
+    say_err "'$NAME' is already defined (port base $(env_base "$NAME"))"
+    exit 1
+fi
+
+if [[ -n "$BASE" ]]; then
+    [[ "$BASE" =~ ^[0-9]+$ ]] && ((10#$BASE >= ENV_BASE_MIN && 10#$BASE <= ENV_BASE_MAX)) \
+        || { say_err "--base must be a number $ENV_BASE_MIN-$ENV_BASE_MAX (got '$BASE')"; exit 1; }
+    BASE=$((10#$BASE))
+    OWNER=$(env_registry | awk -v b="$BASE" '$2 == b { print $1; exit }')
+    [[ -z "$OWNER" ]] || { say_err "port base $BASE is already used by '$OWNER'"; exit 1; }
+else
+    BASE=$(env_free_base) || { say_err "no free port base left in $ENV_BASE_MIN-$ENV_BASE_MAX"; exit 1; }
+fi
+
+mkdir -p "$(dirname "$LIFERAY_ENVS_FILE")"
+if [[ ! -f "$LIFERAY_ENVS_FILE" ]]; then
+    printf '# Liferay environments: "name port-base" (managed by liferay-env-define / -undefine).\n# staging=20 and live=21 are built in.\n' > "$LIFERAY_ENVS_FILE"
+fi
+printf '%s %s\n' "$NAME" "$BASE" >> "$LIFERAY_ENVS_FILE"
+env_defined "$NAME" || { say_err "failed to register '$NAME' in $LIFERAY_ENVS_FILE"; exit 1; }
+
+say_ok "environment '$NAME' defined (port base $BASE)"
+echo "  HTTP     $(env_url "$NAME")"
+echo "  ports    shutdown $(env_shutdown_port "$NAME") · Gogo $(env_gogo_port "$NAME") · ES sidecar $(env_sidecar_port "$NAME")"
+echo "  database lportal_$NAME"
+echo "  proxy    http://$NAME.localhost now (re-run proxy-start); http://$NAME.local after the sandbox is recreated"
+echo
+echo "Next: liferay-env-create <bundle.tar.gz> $NAME"

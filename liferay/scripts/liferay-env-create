@@ -1,9 +1,10 @@
 #!/bin/bash
-# Create a Liferay environment: liferay-env-create <path-to-bundle.tar.gz> [staging|live]
-# The env name is optional and defaults to staging; pass 'live' for the second environment.
+# Create a Liferay environment: liferay-env-create <path-to-bundle.tar.gz> [env]
+# The env name is optional and defaults to staging; pass 'live' or any env defined with
+# liferay-env-define (see liferay-env-list).
 # Installs from the given local bundle .tar.gz: unpacks to ~/liferay/<env>, sets the port set,
 # connects it to local PostgreSQL, configures the bundle's embedded Elasticsearch sidecar,
-# shares a tunnel secret between staging and live for remote publishing, and (DXP) deploys
+# shares one tunnel secret across all environments for remote publishing, and (DXP) deploys
 # activation keys from ~/liferay/licenses/. Product (DXP vs CE) and release are detected from
 # the bundle, not passed in.
 #
@@ -12,11 +13,11 @@
 set -euo pipefail
 source "$(dirname "$(readlink -f "$0")")/liferay-common.sh"
 
-usage() { echo "usage: liferay-env-create <bundle.tar.gz> [staging|live]   (env defaults to staging)" >&2; exit 1; }
+usage() { echo "usage: liferay-env-create <bundle.tar.gz> [env]   (env defaults to staging; see liferay-env-list)" >&2; exit 1; }
 [[ $# -ge 1 ]] || usage
 # The signature flipped (tarball first). Catch the old habit of leading with the env name and
 # say so, instead of the opaque "bundle not found: staging".
-if [[ "$1" == staging || "$1" == live ]] && [[ ! -f "$1" ]]; then
+if [[ ! -f "$1" ]] && env_valid_name "$1" && env_defined "$1"; then
     say_err "the bundle path comes first now: liferay-env-create <bundle.tar.gz> ${1}"
     exit 1
 fi
@@ -24,6 +25,7 @@ TARBALL=$(readlink -f -- "$1") && [[ -f "$TARBALL" ]] || { say_err "bundle not f
 case "$TARBALL" in *.tar.gz|*.tgz) ;; *) say_warn "'$1' is not a .tar.gz — trying anyway" ;; esac
 
 ENV_NAME="${2:-staging}"
+# Undefined names fail here — before any unpack — with the liferay-env-define hint.
 BASE=$(env_base "$ENV_NAME") || exit 1
 
 # Dedicated Liferay DB credentials (overridable). Local PG is trust auth, so the password
@@ -31,7 +33,6 @@ BASE=$(env_base "$ENV_NAME") || exit 1
 DB_USER="${LIFERAY_DB_USER:-liferay}"
 DB_PASS="${LIFERAY_DB_PASSWORD:-admin}"
 
-LIFERAY_HOME_DIR="$HOME/liferay"
 ENV_DIR="$LIFERAY_HOME_DIR/$ENV_NAME"
 mkdir -p "$LIFERAY_HOME_DIR"   # the .unpack tmpdir, the env, and the tunnel secret all live here
 
@@ -97,19 +98,20 @@ fi
 PRODUCT_TAG="${ACTUAL_PRODUCT}:${ACTUAL_RELEASE}"
 printf '%s\n' "$PRODUCT_TAG" > "$ENV_DIR/.product"
 
-# Remote publishing needs both envs on the same product+release. Compared here,
+# Remote publishing needs both ends on the same product+release. Compared here,
 # after the unpack, so it weighs the real tags: done earlier it would compare a
-# requested release against a possibly-wrong stored one and stay silent.
-OTHER_ENV=$([[ "$ENV_NAME" == staging ]] && echo live || echo staging)
-if [[ -f "$LIFERAY_HOME_DIR/$OTHER_ENV/.product" ]]; then
+# requested release against a possibly-wrong stored one and stay silent. Every
+# other installed env is a potential publishing partner, so check them all.
+while read -r OTHER_ENV; do
+    [[ "$OTHER_ENV" != "$ENV_NAME" && -f "$LIFERAY_HOME_DIR/$OTHER_ENV/.product" ]] || continue
     OTHER_TAG=$(cat "$LIFERAY_HOME_DIR/$OTHER_ENV/.product")
     if [[ "$OTHER_TAG" != "$PRODUCT_TAG" ]]; then
-        say_warn "'$OTHER_ENV' is $OTHER_TAG but '$ENV_NAME' is $PRODUCT_TAG."
-        say_warn "Remote publishing requires both environments on the same product and release!"
+        say_warn "'$OTHER_ENV' is $OTHER_TAG but '$ENV_NAME' is $PRODUCT_TAG —"
+        say_warn "remote publishing between them requires the same product and release!"
     else
         say_ok "matches '$OTHER_ENV' ($PRODUCT_TAG) — remote publishing is possible"
     fi
-fi
+done < <(env_names)
 
 # --- DXP activation keys: auto-deploy everything from ~/liferay/licenses/ ---
 if [[ "$ACTUAL_PRODUCT" == dxp ]]; then
@@ -138,7 +140,7 @@ sed -i -e "s/port=\"8005\"/port=\"${BASE}005\"/" \
        -e "s/redirectPort=\"8443\"/redirectPort=\"${BASE}443\"/" \
     "$TOMCAT_DIR/conf/server.xml"
 
-# --- shared tunnel secret (same for staging and live => remote publishing works) ---
+# --- shared tunnel secret (same for every env => remote publishing works between any two) ---
 SECRET_FILE="$LIFERAY_HOME_DIR/tunnel-secret"
 if [[ ! -f "$SECRET_FILE" ]]; then
     od -An -tx1 -N16 /dev/urandom | tr -d ' \n' > "$SECRET_FILE"
@@ -155,7 +157,7 @@ jdbc.default.password=${DB_PASS}
 
 module.framework.properties.osgi.console=localhost:$(env_gogo_port "$ENV_NAME")
 
-# Remote publishing (staging <-> live share this secret)
+# Remote publishing (all environments share this secret)
 tunneling.servlet.shared.secret=$(cat "$SECRET_FILE")
 tunneling.servlet.shared.secret.hex=true
 tunnel.servlet.hosts.allowed=127.0.0.1,SERVER_IP
@@ -164,7 +166,7 @@ setup.wizard.enabled=false
 terms.of.use.required=false
 users.reminder.queries.enabled=false
 
-# Accept the reverse-proxy hostnames (staging.local / live.local / liferay.local; see proxy-start)
+# Accept the reverse-proxy hostnames (<env>.local / <env>.localhost / liferay.local; see proxy-start)
 virtual.hosts.valid.hosts=*
 PROPS
 # Contains the DB password; the tunnel secret file is already 600.
@@ -182,7 +184,7 @@ SIDECAR_PORT=$(env_sidecar_port "$ENV_NAME")
 
 if ((${#CONNECTORS[@]} != 1)); then
     say_warn "bundle ships ${#CONNECTORS[@]} Elasticsearch connectors (${CONNECTORS[*]:-none}) — cannot configure search"
-    say_warn "the sidecar will default to port 9201 and collide with the other environment"
+    say_warn "the sidecar will default to port 9201 and collide with other environments"
 else
     ES_CONFIG_PID="com.liferay.portal.search.elasticsearch${CONNECTORS[0]}.configuration.ElasticsearchConfiguration"
     cat > "$ENV_DIR/osgi/configs/${ES_CONFIG_PID}.config" <<ESCONF

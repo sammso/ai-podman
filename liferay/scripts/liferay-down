@@ -1,5 +1,5 @@
 #!/bin/bash
-# Reliable stop for a Liferay environment: liferay-down <staging|live>
+# Reliable stop for a Liferay environment: liferay-down <env>
 #
 # liferay-stop calls shutdown.sh and returns immediately without waiting or
 # verifying, which is how dead JVMs end up holding the shutdown port and
@@ -9,7 +9,7 @@
 set -euo pipefail
 source "$(dirname "$(readlink -f "$0")")/liferay-common.sh"
 
-ENV_NAME="${1:?usage: liferay-down <staging|live>}"
+ENV_NAME="${1:?usage: liferay-down <env>}"
 env_base "$ENV_NAME" >/dev/null || exit 1
 
 mapfile -t PIDS < <(tomcat_pids "$ENV_NAME")

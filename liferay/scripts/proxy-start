@@ -1,0 +1,57 @@
+#!/bin/bash
+# Start (or restart) the Liferay reverse proxy (Caddy) on :80: proxy-start
+#
+# The Caddyfile is generated from the environment registry on every start, so a newly
+# defined env (liferay-env-define) is picked up by re-running proxy-start. Routes:
+#   http://<env>.local , http://<env>.localhost   -> localhost:<base>080
+#   http://liferay.local , http://liferay.localhost -> staging
+# *.localhost resolves to loopback in browsers without /etc/hosts; <env>.local needs a
+# host alias, which run-sandboxed adds at container creation (from ~/liferay/environments).
+# Binding :80 needs the container's own network — run the liferay sandbox WITHOUT
+# --host-network (the default) and browse from the in-container browser/IDE.
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/liferay-common.sh"
+
+PROXY_DIR="$HOME/.local/share/liferay-proxy"
+CADDYFILE="$PROXY_DIR/Caddyfile"
+LOG="$HOME/.local/share/liferay-proxy.log"
+mkdir -p "$PROXY_DIR"
+export XDG_CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
+export XDG_DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+
+caddy_running() { pgrep -u "$(id -u)" -x caddy >/dev/null 2>&1; }
+
+# Caddy passes the client Host header upstream by default (keeping per-env cookie
+# domains) and adds X-Forwarded-*; auto_https off keeps it plain HTTP on :80.
+{
+    printf '{\n    admin off\n    auto_https off\n}\n'
+    while read -r name base; do
+        hosts="http://$name.local, http://$name.localhost"
+        [[ "$name" == staging ]] && hosts+=", http://liferay.local, http://liferay.localhost"
+        printf '%s {\n    reverse_proxy 127.0.0.1:%s080 {\n        header_up X-Forwarded-Port 80\n    }\n}\n' "$hosts" "$base"
+    done < <(env_registry)
+} > "$CADDYFILE.tmp"
+mv "$CADDYFILE.tmp" "$CADDYFILE"
+
+# The admin API is off (nothing to reload through), so a running proxy is restarted
+# to load the regenerated routes.
+if caddy_running; then
+    say_run "proxy running — restarting to load the current environments"
+    pkill -u "$(id -u)" -x caddy || true
+    for _ in 1 2 3 4 5 6 7 8 9 10; do caddy_running || break; sleep 0.3; done
+fi
+
+setsid -f caddy run --config "$CADDYFILE" --adapter caddyfile </dev/null >"$LOG" 2>&1
+sleep 1
+if caddy_running; then
+    say_ok "Liferay proxy on :80"
+    while read -r name base; do
+        extra=""; [[ "$name" == staging ]] && extra=" · liferay.local"
+        printf '  %-36s -> :%s080\n' "$name.local · $name.localhost$extra" "$base"
+    done < <(env_registry)
+else
+    say_err "proxy failed to start (see $LOG)"
+    echo "  :80 needs the container's own network — run liferay WITHOUT --host-network." >&2
+    tail -n 3 "$LOG" 2>/dev/null | sed 's/^/    /' >&2 || true
+    exit 1
+fi

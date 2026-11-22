@@ -1,0 +1,8 @@
+#!/bin/bash
+# Stop the Liferay reverse proxy (Caddy): proxy-stop
+set -euo pipefail
+if pkill -u "$(id -u)" -x caddy; then
+    echo "proxy stopped"
+else
+    echo "proxy not running"
+fi

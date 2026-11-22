@@ -1,5 +1,5 @@
 #!/bin/bash
-# Full database backup (structure + data): liferay-db-backup [staging|live] [outfile]
+# Full database backup (structure + data): liferay-db-backup [env] [outfile]
 #
 # pg_dump custom format (compressed; restore with pg_restore), without owner/privilege
 # statements. Default output: $LIFERAY_HOME_DIR/backups/<env>-<timestamp>.dump

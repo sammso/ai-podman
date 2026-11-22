@@ -1,0 +1,22 @@
+#!/bin/bash
+# List the defined Liferay environments: liferay-env-list
+# Read-only. Name, port base, HTTP URL, whether it is installed and whether it runs.
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/liferay-common.sh"
+
+printf '%-20s %-5s %-24s %-10s %s\n' ENV BASE URL INSTALLED RUNNING
+while read -r name base; do
+    installed=no running=-
+    if [[ -d "$(env_dir "$name")" ]]; then
+        installed=yes
+        mapfile -t pids < <(tomcat_pids "$name")
+        if ((${#pids[@]})); then
+            portal_serving "$name" && running=serving || running="started (pid ${pids[0]})"
+        else
+            running=stopped
+        fi
+    fi
+    printf '%-20s %-5s %-24s %-10s %s\n' "$name" "$base" "$(env_url "$name")" "$installed" "$running"
+done < <(env_registry)
+echo
+echo "Define more with: liferay-env-define <name>   (registry: $LIFERAY_ENVS_FILE)"

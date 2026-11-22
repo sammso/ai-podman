@@ -1,5 +1,5 @@
 #!/bin/bash
-# Shared helpers for liferay-up / liferay-down / liferay-status.
+# Shared helpers for the liferay-* commands (environment registry, ports, health, DB).
 # Sourced, not executed — defines functions only, no side effects.
 
 LIFERAY_HOME_DIR="${LIFERAY_HOME_DIR:-$HOME/liferay}"
@@ -10,18 +10,64 @@ say_warn() { printf '! %s\n' "$*"; }
 say_err()  { printf '\xe2\x9c\x97 %s\n' "$*" >&2; }
 say_run()  { printf '\xe2\x86\x92 %s\n' "$*"; }
 
-# --- environment layout ------------------------------------------------------
-# Port set matches liferay-env-create: staging -> 20, live -> 21.
-# HTTP <base>080, shutdown <base>005, Gogo <base>311, ES sidecar <base>201.
+# --- environment registry ----------------------------------------------------
+# Every environment has a name and a two-digit port base. staging (20) and live
+# (21) are built in; further ones are defined with liferay-env-define and stored
+# one "name base" pair per line in $LIFERAY_ENVS_FILE (# comments allowed).
+#
+# Port set per env: HTTP <base>080, shutdown <base>005, AJP <base>009,
+# HTTPS redirect <base>443, Gogo <base>311, ES sidecar <base>201.
 # The sidecar belongs in the port set for the same reason the others do: its
 # default is a fixed 9201, so a second environment falling back to its own
 # sidecar dies with "Failed to bind to [::1]:9201" and silently loses search.
+#
+# Names end up in a hostname (<env>.local), a database (lportal_<env>) and an
+# index prefix, hence the conservative pattern. The base range tops out at 59 so
+# the highest port (<base>443) stays a valid, non-ephemeral port.
+LIFERAY_ENVS_FILE="${LIFERAY_ENVS_FILE:-$LIFERAY_HOME_DIR/environments}"
+ENV_NAME_RE='^[a-z][a-z0-9]{0,19}$'
+ENV_BASE_MIN=22
+ENV_BASE_MAX=59
+
+env_valid_name() { [[ "$1" =~ $ENV_NAME_RE ]]; }
+env_builtin()    { [[ "$1" == staging || "$1" == live ]]; }
+
+# "name base" per line: built-ins first, then valid entries from the registry
+# file. A name or base that is already taken is skipped (first one wins), so a
+# hand-edited file can never shadow staging/live or make two envs share ports.
+env_registry() {
+    printf 'staging 20\nlive 21\n'
+    [[ -f "$LIFERAY_ENVS_FILE" ]] || return 0
+    awk -v re="$ENV_NAME_RE" -v lo="$ENV_BASE_MIN" -v hi="$ENV_BASE_MAX" '
+        BEGIN { seen["staging"]; seen["live"]; used[20]; used[21] }
+        /^[[:space:]]*(#|$)/ { next }
+        NF >= 2 && $1 ~ re && $2 ~ /^[0-9]+$/ && $2+0 >= lo && $2+0 <= hi \
+            && !($1 in seen) && !(($2+0) in used) {
+            seen[$1]; used[$2+0]; print $1, $2+0
+        }' "$LIFERAY_ENVS_FILE"
+}
+
+env_names()   { env_registry | cut -d' ' -f1; }
+env_defined() { env_registry | cut -d' ' -f1 | grep -qxF -- "$1"; }
+
 env_base() {
-    case "$1" in
-        staging) printf '20' ;;
-        live)    printf '21' ;;
-        *) echo "env must be 'staging' or 'live' (got '$1')" >&2; return 1 ;;
-    esac
+    local b
+    b=$(env_registry | awk -v n="$1" '$1 == n { print $2; exit }')
+    if [[ -z "$b" ]]; then
+        echo "unknown environment '$1' — define it with: liferay-env-define $1   (defined: $(env_names | paste -sd" "))" >&2
+        return 1
+    fi
+    printf '%s' "$b"
+}
+
+# Lowest port base in range not used by any defined env; fails when all are taken.
+env_free_base() {
+    local b used
+    used=" $(env_registry | cut -d' ' -f2 | tr '\n' ' ') "
+    for ((b = ENV_BASE_MIN; b <= ENV_BASE_MAX; b++)); do
+        [[ "$used" == *" $b "* ]] || { printf '%s' "$b"; return 0; }
+    done
+    return 1
 }
 
 env_dir()   { printf '%s/%s' "$LIFERAY_HOME_DIR" "$1"; }
@@ -247,7 +293,7 @@ report_search() {
     port=$(env_sidecar_port "$env_name")
 
     if ((${#cfg[@]} == 0)); then
-        say_warn "search  no sidecar config — Elasticsearch defaults to 9201, which collides with the other environment"
+        say_warn "search  no sidecar config — Elasticsearch defaults to 9201, which collides with other environments"
         say_warn "        recreate the env so the sidecar gets its own port ($port)"
     elif [[ " ${jar[*]} " == *" ${cfg[0]} "* ]]; then
         if port_in_use "$port"; then
@@ -257,6 +303,6 @@ report_search() {
         fi
     else
         say_warn "search  config targets elasticsearch${cfg[0]} but bundle ships ${jar[*]:-none} — config inert, sidecar defaulting to 9201"
-        say_warn "        recreate the env so the sidecar gets its own port ($port); 9201 collides with the other environment"
+        say_warn "        recreate the env so the sidecar gets its own port ($port); 9201 collides with other environments"
     fi
 }

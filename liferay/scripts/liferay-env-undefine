@@ -1,0 +1,32 @@
+#!/bin/bash
+# Remove a user-defined Liferay environment from the registry: liferay-env-undefine <name>
+#
+# Only the registration is removed; refuses while ~/liferay/<name> still exists so an
+# installed env never loses its port assignment. The database is left alone (the
+# command to drop it is printed). staging and live are built in and cannot be removed.
+set -euo pipefail
+source "$(dirname "$(readlink -f "$0")")/liferay-common.sh"
+
+NAME="${1:?usage: liferay-env-undefine <name>}"
+
+env_builtin "$NAME" && { say_err "'$NAME' is built in and cannot be undefined"; exit 1; }
+env_defined "$NAME" || { say_err "'$NAME' is not defined (defined: $(env_names | paste -sd" "))"; exit 1; }
+
+ENV_DIR=$(env_dir "$NAME")
+if [[ -d "$ENV_DIR" ]]; then
+    say_err "'$NAME' is still installed at $ENV_DIR"
+    echo "  remove it first:  liferay-down $NAME && rm -rf $ENV_DIR" >&2
+    exit 1
+fi
+
+DB_NAME="lportal_$NAME"
+TMP=$(mktemp "$LIFERAY_ENVS_FILE.XXXXXX")
+trap 'rm -f "$TMP"' EXIT
+awk -v n="$NAME" '!($1 == n && $0 !~ /^[[:space:]]*#/)' "$LIFERAY_ENVS_FILE" > "$TMP"
+mv "$TMP" "$LIFERAY_ENVS_FILE"
+trap - EXIT
+
+say_ok "environment '$NAME' undefined"
+if pg_up && [[ -n "$(psql -h localhost -d postgres -tAc "SELECT 1 FROM pg_database WHERE datname='$DB_NAME'" 2>/dev/null)" ]]; then
+    echo "  database '$DB_NAME' was kept — drop it with: dropdb -h localhost $DB_NAME"
+fi

@@ -1,9 +1,9 @@
 # Liferay toolchain
 
 The canonical `liferay-*` environment scripts. `liferay/Containerfile` COPYs this whole
-set — `liferay-common.sh` plus `liferay-env-create` / `-start` / `-stop` / `-up` /
+set — `liferay-common.sh` plus `liferay-env-define` / `-undefine` / `-list`, `liferay-env-create` / `-start` / `-stop` / `-up` /
 `-down` / `-status`, the log followers `liferay-log` / `liferay-tomcat-log`, the DB dumpers
-`liferay-db-schema` / `liferay-db-backup`, and `stop-all` — into `/usr/local/bin`. That COPY runs *after*
+`liferay-db-schema` / `liferay-db-backup`, `proxy-start` / `proxy-stop` and `stop-all` — into `/usr/local/bin`. That COPY runs *after*
 `scripts/install-liferay-envs.sh`, so these are what actually run; the generator now
 only produces `liferay-download` and the bundle resolver
 (`/usr/local/lib/liferay-bundle.sh`).
@@ -59,7 +59,13 @@ ever reaches `liferay-start`, so every repeated check already passes by then.
 
 ## Port sets
 
-`staging` → base 20, `live` → base 21.
+`staging` → base 20, `live` → base 21 (built in). Further envs come from the registry
+`~/liferay/environments` (`name base` per line, written by `liferay-env-define`, base 22–59, names
+`^[a-z][a-z0-9]{0,19}$`). `env_registry` in `liferay-common.sh` is the single source:
+`env_base` looks names up there (so every command accepts every defined env), `env_names` drives
+`liferay-status`/`stop-all`/`proxy-start`, and duplicate names or bases in a hand-edited file are
+ignored (first wins, built-ins always first). The host side (`podman/lib-sandbox.sh`) reads the
+same file to add `<env>.local` aliases at sandbox creation.
 
 | service            | port         | staging | live  |
 |--------------------|--------------|---------|-------|
@@ -76,7 +82,7 @@ env silently has no search.
 ## Search — embedded sidecar only
 
 There is no external Elasticsearch. Every environment runs the bundle's **own embedded
-Elasticsearch sidecar**, pinned to a per-env port so staging and live never collide.
+Elasticsearch sidecar**, pinned to a per-env port so environments never collide.
 `liferay-env-create` writes one config per env:
 
 ```
@@ -112,9 +118,10 @@ detectable.
 - `liferay-stop` — guards on `tomcat_pids`; its "not found" message was
   unreachable dead code (see below).
 - `liferay-env-create` — **signature is now `liferay-env-create <bundle.tar.gz>
-  [staging|live]`**: the bundle is a required, explicit filesystem path and comes
-  first; the env name is optional and defaults to `staging` (pass `live` for the
-  second environment). No `~/liferay/downloads` glob, no `[dxp|ce] [release]` args,
+  [env]`**: the bundle is a required, explicit filesystem path and comes
+  first; the env name is optional and defaults to `staging` (pass `live` or any env
+  defined with `liferay-env-define`; the product/release check runs against every
+  other installed env). No `~/liferay/downloads` glob, no `[dxp|ce] [release]` args,
   no `LIFERAY_BUNDLE_TARBALL`. Product (DXP vs CE) and release are auto-detected from
   the unpacked bundle — `.liferay-version` first (grep for DXP / Community), the
   tarball filename as the fallback. Also: starts PostgreSQL and fails hard rather
