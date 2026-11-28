@@ -14,7 +14,9 @@ are here too. Run **`tools`** inside the container to list its commands.
   world-writable so you can `fnm install` more at runtime). Node **20** and **22** are
   preinstalled, default **22**. Every interactive shell runs `eval "$(fnm env --use-on-cd)"`, so
   the default version is active and it auto-switches on `cd` into a dir with `.node-version` /
-  `.nvmrc`. Base's system Node stays for the AI CLIs.
+  `.nvmrc`. Base's system Node stays for the AI CLIs. An **`nvm`** shell function maps the common
+  nvm subcommands (`install`, `use`, `ls`, `alias default`, `exec`, `run`, `which`) onto fnm, for
+  muscle memory and nvm-based docs (real nvm is incompatible with the base `NPM_CONFIG_PREFIX`).
 - Both IDEs are GUI apps and need an X server (VS Code's Electron and WebStorm's JBR), so run the
   container with **`--gui --x11`** — a named `node` sandbox gets this automatically (see
   [sandbox.conf](../docs/TECHNICAL.md#named-sandboxes-persistent-reconnectable)).

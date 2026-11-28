@@ -1,5 +1,6 @@
 # localhost/ai-liferay — Java development on top of ai-aibase (also bundles a full Liferay stack).
-# Temurin JDK 17/21/25 (default 21) via SDKMAN, Gradle, Maven, IntelliJ IDEA, Liferay Blade CLI.
+# Temurin JDK 17/21/25 (default 21) via SDKMAN, Gradle, Maven, IntelliJ IDEA, Liferay Blade CLI,
+# switchable Node 18/20/22/24 via fnm (with an `nvm` alias) for Liferay front-end tooling.
 FROM localhost/ai-aibase:latest
 
 COPY scripts/install-jdks.sh /opt/build/
@@ -17,6 +18,13 @@ RUN set -e; \
       "https://repository.liferay.com/nexus/service/local/artifact/maven/content?r=liferay-public-releases&g=com.liferay.blade&a=com.liferay.blade.cli&v=LATEST"; \
     printf '#!/bin/bash\nexec java --enable-native-access=ALL-UNNAMED -jar /opt/blade/blade.jar "$@"\n' > /usr/local/bin/blade; \
     chmod +x /usr/local/bin/blade
+
+# fnm + Node 18/20/22/24 (default 22) for themes / JS portlets / client extensions; `nvm use 18`
+# (an fnm-backed nvm alias) or `fnm use`, auto-switching per .nvmrc/.node-version on cd. The
+# version store lives outside $HOME so a --persist-work HOME of /work never shadows it.
+ENV FNM_DIR=/opt/fnm
+COPY scripts/install-node-versions.sh /opt/build/
+RUN bash /opt/build/install-node-versions.sh 18 20 22 24 && rm -rf /opt/build
 
 # PostgreSQL + MinIO (user-owned, data under $HOME; see pg-start/minio-start)
 COPY scripts/install-postgres-minio.sh /opt/build/
@@ -65,4 +73,4 @@ COPY liferay/tools.d/40-liferay.txt /etc/ai-dev/tools.d/
 RUN echo liferay > /etc/ai-dev/kit
 
 LABEL org.opencontainers.image.title="ai-liferay" \
-      org.opencontainers.image.description="Java/Liferay dev: IntelliJ IDEA Ultimate, JDK 17/21/25, Gradle, Maven, Blade CLI, PostgreSQL, MinIO, SQLLine (Liferay uses its embedded Elasticsearch sidecar)"
+      org.opencontainers.image.description="Java/Liferay dev: IntelliJ IDEA Ultimate, JDK 17/21/25, Gradle, Maven, Blade CLI, fnm/nvm (Node 18/20/22/24), PostgreSQL, MinIO, SQLLine (Liferay uses its embedded Elasticsearch sidecar)"

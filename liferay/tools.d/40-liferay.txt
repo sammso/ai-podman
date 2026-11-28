@@ -4,6 +4,10 @@ Java
   blade                            Liferay Blade CLI
   idea                             IntelliJ IDEA Ultimate   (needs --gui --x11)
 
+Node
+  nvm / fnm                        Node 18/20/22/24, default 22   (nvm use 18 · nvm install · nvm alias default 20)
+  node / npm / npx                 active Node — auto-switches per .nvmrc / .node-version on cd
+
 Databases
   pg-start / pg-stop               PostgreSQL (:5432)
   minio-start / minio-stop         MinIO (S3 :9000 / console :9001)

@@ -10,6 +10,8 @@ here too. Run **`tools`** inside the container to list its commands.
 - `FROM localhost/ai-aibase`; adds Temurin **JDK 17/21/25** via SDKMAN (`/opt/sdkman`, default 21),
   Gradle and Maven, and the **Blade CLI** (a system-wide `/opt/blade/blade.jar` + `blade`
   wrapper). SDKMAN's JDKs register as `17/21/25-sys` (the apt-installed Temurin builds).
+- **fnm** with Node **18 / 20 / 22 / 24** preinstalled (default 22) in `FNM_DIR=/opt/fnm`, plus an
+  **`nvm`** shell alias backed by fnm — see [Node selection](#node-selection).
 - **IntelliJ IDEA Ultimate** under `/opt`; **PostgreSQL** and **MinIO** run as the container
   user with data under `$HOME`; **SQLLine** (JDBC client) + the Postgres JDBC driver.
 - The **Liferay command set** (`liferay-common.sh`, `liferay-env-create`, `liferay-start`,
@@ -29,6 +31,27 @@ here too. Run **`tools`** inside the container to list its commands.
 sdk use java 25-sys        # switch JDK for this shell
 sdk default java 17-sys    # persist the default
 ```
+
+## Node selection
+
+For Liferay front-end work (themes, JS portlets, `liferay-npm-scripts`, client extensions) that
+needs a specific Node/npm. Every interactive shell activates the default (22) and **auto-switches
+on `cd`** into a directory with `.nvmrc` / `.node-version`.
+
+```bash
+nvm ls                     # installed versions (18, 20, 22, 24)
+nvm use 18                 # switch this shell (node + npm)
+nvm install                # install + use the version from ./.nvmrc
+nvm install 16             # add another version (persists in /opt/fnm for this container)
+nvm alias default 20       # default for new shells
+nvm exec 18 npm ci         # one command under another version
+```
+
+`nvm` here is a small shell function over **fnm** (same version store, same `.nvmrc` support);
+`fnm` itself works too. Real nvm isn't used because it refuses to run while
+`NPM_CONFIG_PREFIX` is set, and the base image sets that to `/opt/npm` for the AI CLIs — those keep
+using the base Node regardless of what `nvm use` selects. Liferay Workspace's Gradle node plugin
+downloads its own Node (`node.version` in `gradle.properties`) and is unaffected.
 
 ## IntelliJ IDEA Ultimate
 
