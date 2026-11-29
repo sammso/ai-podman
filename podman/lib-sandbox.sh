@@ -43,6 +43,37 @@ sandbox_list() {
         --format '{{.Names}}	{{.Status}}' 2>/dev/null | sed "s/^${SANDBOX_PREFIX}//"
 }
 
+# Remember which kit a sandbox directory was first started with (<project>/.ai-sandbox-kit) and
+# warn when it is later started with a different one — kit-specific state (e.g. ~/liferay DBs,
+# AVDs) lives there under --persist-work. On a TTY the user must confirm; otherwise warn only.
+# Inputs: globals KIT PROJECT_DIR DRY_RUN. AI_SKIP_KIT_CHECK=1 skips it.
+SANDBOX_KIT_MARKER=.ai-sandbox-kit
+sandbox_check_kit_marker() {
+    [[ "${AI_SKIP_KIT_CHECK:-0}" == 1 ]] && return 0
+    local marker="$PROJECT_DIR/$SANDBOX_KIT_MARKER" old="" line ans
+    if [[ ! -e "$marker" ]]; then
+        [[ ${DRY_RUN:-0} -eq 1 ]] && return 0
+        printf '# Written by the ai-dev sandbox on first start (%s); delete to reset.\nkit=%s\n' \
+            "$(date -Iseconds)" "$KIT" > "$marker" 2>/dev/null \
+            || echo "note: could not write $marker (kit check disabled for this dir)" >&2
+        return 0
+    fi
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        [[ "$line" == kit=* ]] && { old="${line#kit=}"; break; }
+    done < "$marker"
+    [[ "$old" == "$KIT" ]] && return 0
+    {
+        echo "warning: $PROJECT_DIR was first used with kit '${old:-?}', now starting '$KIT'."
+        echo "         Its state (tools, services, data) may not match this image."
+        echo "         To switch for good: echo kit=$KIT > $marker   (or delete the file)"
+    } >&2
+    if [[ -t 0 && ${DRY_RUN:-0} -ne 1 ]]; then
+        read -rp "Continue anyway? [y/N] " ans || ans=""
+        [[ "$ans" == [Yy]* ]] || sb_die "aborted (kit mismatch)"
+    fi
+    return 0
+}
+
 # Populate the global SANDBOX_ARGS array with everything BETWEEN `podman run <mode>` and the
 # image (mounts, env, --gui plumbing, persistence, network, devices). Inputs are globals:
 #   KIT PROJECT_DIR GUI X11 PERSIST_WORK HOST_NET HOST_DBUS KVM DRY_RUN

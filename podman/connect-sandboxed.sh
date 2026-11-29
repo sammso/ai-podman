@@ -67,6 +67,7 @@ HOST_DBUS=0; if sandbox_kit_flag "$KIT" host-dbus; then HOST_DBUS=1; fi
 AI_KIT_NAME="$NAME"
 
 sandbox_build_args
+sandbox_check_kit_marker
 podman run -d --name "$CN" --stop-timeout 2 "${SANDBOX_ARGS[@]}" "$IMAGE" sleep infinity >/dev/null
 echo "created sandbox '$NAME' (kit=$KIT gui=$GUI x11=$X11 kvm=$KVM hostnet=$HOST_NET, workdir=$PROJECT_DIR)"
 exec podman exec "${TEXEC[@]}" "$CN" bash

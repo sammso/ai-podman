@@ -76,6 +76,7 @@ TTY_FLAGS=(-i)
 [[ -t 0 ]] && TTY_FLAGS=(-it)
 
 sandbox_build_args
+sandbox_check_kit_marker
 
 if [[ $DRY_RUN -eq 1 ]]; then
     printf '%q ' podman run "${TTY_FLAGS[@]}" --rm "${SANDBOX_ARGS[@]}" "$IMAGE" "${CMD[@]}"

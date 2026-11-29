@@ -51,7 +51,9 @@ podman/connect-sandboxed.sh myapp        # create-or-attach (asks kit/GUI/workdi
 
 The project directory is the only host mount (at `/work`) and the container runs as your uid, so
 files created there are yours on the host. Add `--persist-work` to keep services/logins/state,
-`--gui` to show GUI apps, `--host-network` to reach container services from the host. Full flag
+`--gui` to show GUI apps, `--host-network` to reach container services from the host. The first
+start records the kit in `<project>/.ai-sandbox-kit` and later starts warn (and ask) if the kit
+differs. Full flag
 reference and the `sb` shell helper are in [docs/TECHNICAL.md](docs/TECHNICAL.md#run-model--containment).
 
 ## Documentation

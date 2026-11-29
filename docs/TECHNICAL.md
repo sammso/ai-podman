@@ -94,6 +94,15 @@ throwaway AI-agent sessions. **`--persist-work`** sets `HOME=/work`, so the moun
 yours on the host. (Best for a dedicated work directory; it will scatter dotfiles into a mounted
 source repo.)
 
+### Kit marker: `.ai-sandbox-kit`
+
+The first start of any sandbox in a directory (`run-sandboxed.sh` or a new `connect-sandboxed.sh`
+sandbox; not `--dry-run`) writes `<project>/.ai-sandbox-kit` with `kit=<kit>`. A later start with a
+different kit prints a warning (the dir's state — `~/liferay`, AVDs, services — belongs to the other
+image); from a terminal it asks `Continue anyway? [y/N]` and aborts on no, while scripts/non-TTY
+just get the warning. To switch a dir for good, `echo kit=<new> > .ai-sandbox-kit` or delete the
+file; `AI_SKIP_KIT_CHECK=1` skips the check entirely.
+
 ## Named sandboxes (persistent, reconnectable)
 
 For ongoing work use a **named** sandbox that stays alive so you can reconnect more terminals
