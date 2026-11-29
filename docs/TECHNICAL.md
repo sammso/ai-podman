@@ -239,7 +239,7 @@ spec: a per-sandbox category `X-AIDev-<name>`, a `.directory` under
 submenus.
 
 `<app>` is the in-container launcher command (`chrome`, `claude-desktop`, `chatgpt`, `t3code`, `herdr-app`, `code`,
-`idea`, `webstorm`, `studio`, `meld`, `lite-xl`, `wezterm`). The exec re-passes the Wayland/X11 env and
+`idea`, `zed`, `webstorm`, `studio`, `meld`, `lite-xl`, `wezterm`). The exec re-passes the Wayland/X11 env and
 `AI_KIT=<name>` (so the [per-pod colour](#recognizing-container-windows-by-colour) resolves). The
 sandbox must have been created **with GUI** — its `sandbox.conf` profile must include `gui` — for
 exec'd apps to display; a sandbox made without GUI has no Wayland socket to reach.

@@ -26,7 +26,7 @@ _sb_kit_of() {
 _sb_gui_apps() {
     local base=(chrome claude-desktop chatgpt t3code herdr-app meld lite-xl wezterm)
     case "$1" in
-        liferay) printf '%s\n' "${base[@]}" idea ;;
+        liferay) printf '%s\n' "${base[@]}" idea zed ;;
         node)    printf '%s\n' "${base[@]}" code webstorm ;;
         android) printf '%s\n' "${base[@]}" studio ;;
         *)       printf '%s\n' "${base[@]}" ;;   # aibase, dev, unknown

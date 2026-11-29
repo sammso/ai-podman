@@ -1,5 +1,5 @@
 # localhost/ai-liferay — Java development on top of ai-aibase (also bundles a full Liferay stack).
-# Temurin JDK 17/21/25 (default 21) via SDKMAN, Gradle, Maven, IntelliJ IDEA, Liferay Blade CLI,
+# Temurin JDK 17/21/25 (default 21) via SDKMAN, Gradle, Maven, IntelliJ IDEA, Zed, Liferay Blade CLI,
 # switchable Node 18/20/22/24 via fnm (with an `nvm` alias) for Liferay front-end tooling.
 FROM localhost/ai-aibase:latest
 
@@ -45,6 +45,13 @@ RUN bash /opt/build/install-sqlline.sh && rm -rf /opt/build
 COPY scripts/install-intellij.sh /opt/build/
 RUN bash /opt/build/install-intellij.sh && rm -rf /opt/build
 
+# Zed editor — `zed` (needs --gui; Wayland + GPU). TypeScript built in; Java via the auto-installed
+# `java` extension (jdtls on JDK 25). ZED_VERSION: "latest" or a tag; build.sh passes the newest
+# release tag so this layer rebuilds only when Zed ships a new version.
+ARG ZED_VERSION=latest
+COPY scripts/install-zed.sh /opt/build/
+RUN ZED_VERSION="$ZED_VERSION" bash /opt/build/install-zed.sh && rm -rf /opt/build
+
 # Caddy reverse proxy binary. proxy-start/proxy-stop (COPYed below) route <env>.local and
 # <env>.localhost to each environment on port 80 (run liferay WITHOUT --host-network to bind :80)
 COPY scripts/install-liferay-proxy.sh /opt/build/
@@ -73,4 +80,4 @@ COPY liferay/tools.d/40-liferay.txt /etc/ai-dev/tools.d/
 RUN echo liferay > /etc/ai-dev/kit
 
 LABEL org.opencontainers.image.title="ai-liferay" \
-      org.opencontainers.image.description="Java/Liferay dev: IntelliJ IDEA Ultimate, JDK 17/21/25, Gradle, Maven, Blade CLI, fnm/nvm (Node 18/20/22/24), PostgreSQL, MinIO, SQLLine (Liferay uses its embedded Elasticsearch sidecar)"
+      org.opencontainers.image.description="Java/Liferay dev: IntelliJ IDEA Ultimate, Zed, JDK 17/21/25, Gradle, Maven, Blade CLI, fnm/nvm (Node 18/20/22/24), PostgreSQL, MinIO, SQLLine (Liferay uses its embedded Elasticsearch sidecar)"

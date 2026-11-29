@@ -3,6 +3,7 @@ Java
   gradle   mvn                     build tools
   blade                            Liferay Blade CLI
   idea                             IntelliJ IDEA Ultimate   (needs --gui --x11)
+  zed                              Zed editor — TypeScript built in, Java via jdtls extension on JDK 25 (needs --gui)
 
 Node
   nvm / fnm                        Node 18/20/22/24, default 22   (nvm use 18 · nvm install · nvm alias default 20)

@@ -12,7 +12,7 @@ here too. Run **`tools`** inside the container to list its commands.
   wrapper). SDKMAN's JDKs register as `17/21/25-sys` (the apt-installed Temurin builds).
 - **fnm** with Node **18 / 20 / 22 / 24** preinstalled (default 22) in `FNM_DIR=/opt/fnm`, plus an
   **`nvm`** shell alias backed by fnm — see [Node selection](#node-selection).
-- **IntelliJ IDEA Ultimate** under `/opt`; **PostgreSQL** and **MinIO** run as the container
+- **IntelliJ IDEA Ultimate** and **Zed** (newest release at build time) under `/opt`; **PostgreSQL** and **MinIO** run as the container
   user with data under `$HOME`; **SQLLine** (JDBC client) + the Postgres JDBC driver.
 - The **Liferay command set** (`liferay-common.sh`, `liferay-env-create`, `liferay-start`,
   `liferay-stop`, `liferay-up`, `liferay-down`, `liferay-status`,
@@ -59,6 +59,29 @@ Launch with `idea` (open the project on `/work`). It needs a JetBrains subscript
 trial otherwise); add the Liferay plugin from the IDE Marketplace. Its JBR uses X11, so a
 **named** liferay sandbox (`connect-sandboxed.sh`) already gets `--gui --x11` automatically; for
 one-shot use run `run-sandboxed.sh --gui --x11 --persist-work liferay ~/proj idea`.
+
+## Zed
+
+Launch with `zed /work` (or `zed <file>`). Zed is GPU-accelerated (Vulkan) and Wayland-native, so
+`--gui` is enough — no `--x11`. The image installs the **newest stable release** at build time
+(`build.sh` looks up the latest tag; pin one with `ZED_VERSION=v1.30.2 ./build.sh liferay`); the
+installed tag is in `/opt/zed.app/VERSION`. In-app auto-update is off — rebuild to update.
+
+- **TypeScript / JavaScript** — built in (vtsls/typescript-language-server, ESLint, Prettier);
+  Zed downloads the language servers on first use.
+- **Java** — Zed's `java` extension (Eclipse **jdtls**), auto-installed on first launch, running
+  on JDK 25 (`/opt/sdkman/candidates/java/25-sys`; current jdtls needs 25+, independent of `sdk use`
+  — projects still build with whatever JDK their build selects).
+  Gradle/Maven projects (Liferay Workspace, Blade modules) are imported by jdtls.
+
+Folders open **trusted** (`"session": { "trust_all_worktrees": true }`), so language servers start
+immediately instead of waiting for Zed's "Trust" banner — the sandbox container is the boundary.
+Set it to `false` in your settings to get Zed's restricted mode back.
+
+On first launch `zed` copies the template `/etc/ai-dev/zed/settings.json` to
+`~/.config/zed/settings.json` (only if that file doesn't exist — edit it freely). Extensions and
+language servers live under `~/.local/share/zed`, so with `--persist-work` they download once per
+project; an ephemeral sandbox fetches them again each run (needs network).
 
 ## Databases: PostgreSQL, MinIO, SQLLine
 

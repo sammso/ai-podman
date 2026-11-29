@@ -20,10 +20,28 @@ else
     TARGETS=(aibase liferay dev android node)
 fi
 
+# Newest Zed release tag (e.g. v1.30.2), resolved on the host so the liferay image's Zed layer is
+# rebuilt exactly when a new release appears (a constant "latest" would stay cached forever).
+# ZED_VERSION in the environment overrides (a tag, or "latest"); on lookup failure fall back to
+# "latest" — that still installs the newest release, but only when the layer isn't cached.
+zed_version() {
+    if [[ -n "${ZED_VERSION:-}" ]]; then printf '%s' "$ZED_VERSION"; return; fi
+    local tag
+    tag=$(curl -fsSL --retry 2 -m 20 https://api.github.com/repos/zed-industries/zed/releases/latest 2>/dev/null \
+        | sed -n 's/^  "tag_name": "\(v[^"]*\)".*/\1/p' | head -1) || true
+    if [[ -n "$tag" ]]; then printf '%s' "$tag"
+    else echo "WARN: could not resolve the latest Zed release; using ZED_VERSION=latest" >&2; printf 'latest'; fi
+}
+
 build_one() {
     local kit="$1"
+    local -a kit_args=()
+    if [[ "$kit" == liferay ]]; then
+        kit_args+=(--build-arg "ZED_VERSION=$(zed_version)")
+        echo "==> Zed: ${kit_args[1]#ZED_VERSION=}"
+    fi
     echo "==> Building localhost/ai-${kit}:latest"
-    podman build "${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}" \
+    podman build "${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}" "${kit_args[@]+"${kit_args[@]}"}" \
         -t "localhost/ai-${kit}:latest" \
         -f "${kit}/Containerfile" \
         .
