@@ -1,0 +1,5 @@
+#!/bin/bash
+# Lock (unmount) the encrypted home. Close the GUI apps first — open files keep it busy.
+H="${HOME:-/home/ubuntu}"
+mountpoint -q "$H" || { echo "encrypted home is already locked"; exit 0; }
+cd / && fusermount3 -u "$H" && echo "encrypted home locked"

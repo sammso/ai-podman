@@ -1,0 +1,8 @@
+#!/bin/bash
+# Guard for GUI launchers: refuse to run while the encrypted home is locked, so nothing is
+# written unencrypted into the container layer.
+mountpoint -q "${HOME:-/home/ubuntu}" && exit 0
+msg="encrypted home is locked — run 'secure-unlock' in the sandbox (or reconnect: sb <name>)"
+echo "error: $msg" >&2
+command -v notify-send >/dev/null 2>&1 && notify-send "secure sandbox" "$msg" 2>/dev/null
+exit 1

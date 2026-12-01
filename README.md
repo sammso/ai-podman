@@ -16,6 +16,12 @@ essentials. Three dev-kit images build on it:
 | [`localhost/ai-android`](android/README.md) | Android Studio, JDK 17 default, Android SDK + emulator, Flutter, React Native-ready |
 | [`localhost/ai-node`](node/README.md) | Node.js: fnm (switchable Node 20/22), Visual Studio Code, JetBrains WebStorm |
 
+Separately, a standalone image with **no** AI tooling (`FROM debian:trixie`):
+
+| Image | Contains |
+|-------|----------|
+| [`localhost/ai-secure`](secure/README.md) | Chromium (Debian), PhotoCraft, FilmCraft, PdfCraft, WordCraft, file manager with thumbnails; gocryptfs-encrypted home stored in the sandbox dir; Cloudflare DNS (1.1.1.1) |
+
 How the images inherit from one another, the run/containment model, persistence, named
 sandboxes, GUI plumbing and AI-CLI auth are all in **[docs/TECHNICAL.md](docs/TECHNICAL.md)**.
 
@@ -65,5 +71,7 @@ reference and the `sb` shell helper are in [docs/TECHNICAL.md](docs/TECHNICAL.md
   SQLLine, and the full Liferay stack.
 - **[dev/README.md](dev/README.md)** — the general JDK + Node dev kit.
 - **[android/README.md](android/README.md)** — Android Studio, SDK/emulator, Flutter.
+- **[secure/README.md](secure/README.md)** — private browsing: Chromium, the ArtCraft apps,
+  encrypted home, Cloudflare DNS.
 
 Licensed under the terms in [LICENCE](LICENCE).

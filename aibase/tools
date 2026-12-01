@@ -19,5 +19,6 @@ for f in /etc/ai-dev/tools.d/*; do
     cat -- "$f"
 done
 
-printf '\nMore:  %sgui-apps%s (GUI apps)   %shist-ls%s (shell history)   see the kit README\n\n' \
-    "$b" "$d" "$b" "$d"
+more=""
+command -v gui-apps >/dev/null 2>&1 && more+="${b}gui-apps${d} (GUI apps)   "
+printf '\nMore:  %s%shist-ls%s (shell history)   see the kit README\n\n' "$more" "$b" "$d"

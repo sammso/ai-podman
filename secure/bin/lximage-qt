@@ -1,0 +1,8 @@
+#!/bin/bash
+# Image viewer (LXImage-Qt) — needs --gui and an unlocked encrypted home.
+secure-require-home || exit 1
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland}"
+# LXQt apps quit silently without a session bus (single-instance check) and sandboxes get
+# none from the host — give each launch its own private bus.
+dbus=(); [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || dbus=(dbus-run-session --)
+exec run-detached "${dbus[@]}" /usr/bin/lximage-qt "$@"

@@ -32,6 +32,10 @@ CN="${SANDBOX_PREFIX}${NAME}"
 # Already exists -> start if stopped, then attach (no questions).
 if podman container exists "$CN"; then
     [[ "$(podman inspect -f '{{.State.Running}}' "$CN")" == true ]] || podman start "$CN" >/dev/null
+    # secure kit: the encrypted home is (re)unlocked on attach — a restart drops the mount.
+    if [[ "$(podman inspect -f '{{.ImageName}}' "$CN")" == */ai-secure:* ]]; then
+        podman exec "${TEXEC[@]}" "$CN" secure-unlock -q || exit 1
+    fi
     exec podman exec "${TEXEC[@]}" "$CN" bash
 fi
 
@@ -68,6 +72,11 @@ AI_KIT_NAME="$NAME"
 
 sandbox_build_args
 sandbox_check_kit_marker
+# secure kit: start detached without the password prompt; unlock on attach (below).
+[[ "$KIT" == secure ]] && SANDBOX_ARGS+=(-e AI_SECURE_DEFER=1)
 podman run -d --name "$CN" --stop-timeout 2 "${SANDBOX_ARGS[@]}" "$IMAGE" sleep infinity >/dev/null
 echo "created sandbox '$NAME' (kit=$KIT gui=$GUI x11=$X11 kvm=$KVM hostnet=$HOST_NET, workdir=$PROJECT_DIR)"
+if [[ "$KIT" == secure ]]; then
+    podman exec "${TEXEC[@]}" "$CN" secure-unlock -q || exit 1
+fi
 exec podman exec "${TEXEC[@]}" "$CN" bash

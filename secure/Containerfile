@@ -1,0 +1,62 @@
+# localhost/ai-secure — minimal private-browsing image, NOT based on aibase (no AI tooling).
+# Debian trixie: Chromium (Debian package) + the ArtCraft apps (PhotoCraft, FilmCraft, PdfCraft,
+# WordCraft); HOME is a gocryptfs-encrypted dir stored in the sandbox dir (<dir>/.home.gocryptfs),
+# which is also mounted plain at /work. DNS: Cloudflare.
+# Run: podman/run-sandboxed.sh --gui secure <dir> [chromium]   (or a named sandbox)
+# lib-sandbox.sh adds --device /dev/fuse --cap-add SYS_ADMIN (namespaced) and --dns 1.1.1.1.
+FROM debian:trixie
+
+# CHROMIUM_VERSION: the current Debian trixie(-security) version, resolved by build.sh — only a
+# cache key, so this layer re-runs (and apt installs the newest Chromium) when Debian ships one.
+ARG CHROMIUM_VERSION=unknown
+COPY scripts/install-secure-base.sh /opt/build/
+RUN echo "Chromium (Debian): ${CHROMIUM_VERSION}" \
+    && bash /opt/build/install-secure-base.sh && rm -rf /opt/build
+
+COPY scripts/install-secure-chromium.sh /opt/build/
+RUN bash /opt/build/install-secure-chromium.sh && rm -rf /opt/build
+
+# Widevine CDM (DRM video), taken from Google Chrome's signed package. CHROME_VERSION (resolved
+# by build.sh from Google's apt index) is only a cache key: the CDM refreshes with each Chrome.
+ARG CHROME_VERSION=unknown
+COPY scripts/install-widevine.sh /opt/build/
+RUN echo "Widevine source: google-chrome-stable ${CHROME_VERSION}" \
+    && bash /opt/build/install-widevine.sh && rm -rf /opt/build
+
+# File manager (PCManFM-Qt, thumbnails) + image viewer (LXImage-Qt) + default-app associations.
+COPY scripts/install-secure-desktop.sh /opt/build/
+RUN bash /opt/build/install-secure-desktop.sh && rm -rf /opt/build
+
+# ArtCraft apps — newest releases, tags resolved by build.sh (or "latest").
+ARG PHOTOCRAFT_VERSION=latest
+ARG FILMCRAFT_VERSION=latest
+ARG PDFCRAFT_VERSION=latest
+ARG WORDCRAFT_VERSION=latest
+COPY scripts/install-craft-apps.sh /opt/build/
+RUN bash /opt/build/install-craft-apps.sh \
+        "photocraft=$PHOTOCRAFT_VERSION" "filmcraft=$FILMCRAFT_VERSION" \
+        "pdfcraft=$PDFCRAFT_VERSION" "wordcraft=$WORDCRAFT_VERSION" \
+    && rm -rf /opt/build
+
+# Encrypted-home helpers, run-detached and the GUI launchers (after the big layers, so editing
+# them is a cheap rebuild).
+COPY secure/bin/ /usr/local/bin/
+
+# Terminal: same prompt/history/tools banner as the AI kits (window colour via ai-env-color).
+COPY aibase/bash_history.sh aibase/terminal_prompt.sh aibase/welcome.sh /etc/ai-dev/bash/
+COPY aibase/ai-env-color aibase/tools /usr/local/bin/
+COPY scripts/install-terminal.sh /opt/build/
+RUN bash /opt/build/install-terminal.sh && rm -rf /opt/build \
+    && chmod +x /usr/local/bin/ai-env-color /usr/local/bin/tools \
+    && echo secure > /etc/ai-dev/kit
+COPY secure/tools.d/10-secure.txt /etc/ai-dev/tools.d/
+
+ENV HOME=/home/ubuntu \
+    LANG=en_US.UTF-8 \
+    LC_ALL=en_US.UTF-8
+
+ENTRYPOINT ["/usr/local/bin/secure-entry"]
+CMD ["bash"]
+
+LABEL org.opencontainers.image.title="ai-secure" \
+      org.opencontainers.image.description="Minimal secure browsing (Debian): Chromium, PhotoCraft, FilmCraft, PdfCraft, WordCraft, gocryptfs-encrypted home, Cloudflare DNS (no AI tools)"

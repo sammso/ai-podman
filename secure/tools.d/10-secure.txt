@@ -1,0 +1,14 @@
+Secure browsing (no AI tools; home encrypted with gocryptfs, DNS via Cloudflare 1.1.1.1)
+  chromium        Chromium (Debian package; Wayland; DoH pinned to Cloudflare; Widevine DRM)
+  files           file manager with image/video thumbnails (PCManFM-Qt; also pcmanfm-qt)
+  lximage-qt      image viewer (double-click an image in `files`)
+  archiver        archive manager, incl. password-protected 7z/zip (LXQt Archiver; also lxqt-archiver)
+  7z              CLI: 7z x -p a.7z (asks password) · 7z a -p -mhe=on out.7z files (encrypt names too)
+  photocraft      PhotoCraft — image editor (layers, masks, PSD)            ArtCraft, alpha
+  filmcraft       FilmCraft — video editor (timeline, grading)              ArtCraft, in development
+  pdfcraft        PdfCraft — read/organize/combine/split PDFs               ArtCraft, alpha
+  wordcraft       WordCraft — word processor (.docx)                        ArtCraft, in development
+                  (each also has a <app>-cli)
+  secure-unlock   unlock the encrypted home (ciphertext: /work/.home.gocryptfs)
+  secure-lock     lock it again (close the apps first)
+  /work           the sandbox dir itself (plain, unencrypted)

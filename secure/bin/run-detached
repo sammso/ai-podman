@@ -1,0 +1,9 @@
+#!/bin/bash
+# Launch a GUI app off the controlling terminal (same as aibase's run-detached): detach only
+# from a terminal and when not PID 1 — detaching the container's main process would stop it.
+for a in "$@"; do case "$a" in --version|-V|--help|-h) exec "$@";; esac; done
+if [[ $$ -ne 1 && -t 0 ]]; then
+    app="$1"; [[ "$app" == dbus-run-session && "${2:-}" == -- ]] && app="${3:-$1}"
+    exec setsid -f "$@" </dev/null >"${XDG_RUNTIME_DIR:-/tmp}/gui-$(basename -- "$app").log" 2>&1
+fi
+exec "$@"

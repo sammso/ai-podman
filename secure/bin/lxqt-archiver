@@ -1,0 +1,8 @@
+#!/bin/bash
+# Archive manager (LXQt Archiver; 7z/zip/tar…, password-protected archives via 7zip) — needs
+# --gui and an unlocked encrypted home. Also `archiver`.
+secure-require-home || exit 1
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland}"
+# LXQt apps quit silently without a session bus — give each launch its own private bus.
+dbus=(); [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || dbus=(dbus-run-session --)
+exec run-detached "${dbus[@]}" /usr/bin/lxqt-archiver "$@"

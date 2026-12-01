@@ -1,0 +1,10 @@
+#!/bin/bash
+# File manager (PCManFM-Qt) with image/video thumbnails — needs --gui and an unlocked home.
+# Opens $HOME by default (the sandbox dir is /work).
+secure-require-home || exit 1
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-wayland}"
+# LXQt apps quit silently without a session bus (single-instance check) and sandboxes get
+# none from the host — give each launch its own private bus.
+dbus=(); [[ -n "${DBUS_SESSION_BUS_ADDRESS:-}" ]] || dbus=(dbus-run-session --)
+[[ $# -gt 0 ]] || set -- "$HOME"
+exec run-detached "${dbus[@]}" /usr/bin/pcmanfm-qt "$@"

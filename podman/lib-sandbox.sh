@@ -2,7 +2,7 @@
 # Shared helpers for the sandbox runners (run-sandboxed.sh = one-shot, connect-sandboxed.sh
 # = named/persistent, stop-sandboxed.sh). Source after `set -euo pipefail`.
 
-KITS=(aibase liferay dev android node)
+KITS=(aibase liferay dev android node secure)
 SANDBOX_PREFIX=aidev-
 _LIB_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -88,7 +88,9 @@ sandbox_build_args() {
     # HOME inside the container: --persist-work sets it to /work (the mounted project dir itself)
     # so all state (services, AVDs, ~/.claude, ~/liferay) persists in the project; otherwise HOME
     # is the image default (ephemeral).
-    if [[ $PERSIST_WORK -eq 1 ]]; then
+    # The secure kit never does this: its HOME is the gocryptfs-encrypted dir stored in the
+    # project dir (/work/.home.gocryptfs, unlocked inside the container), so it always persists.
+    if [[ $PERSIST_WORK -eq 1 && "$KIT" != secure ]]; then
         home_target=/work
     fi
 
@@ -106,7 +108,7 @@ sandbox_build_args() {
         -v "$PROJECT_DIR:/work:Z"
         -w /work
     )
-    [[ $PERSIST_WORK -eq 1 ]] && SANDBOX_ARGS+=(-e "HOME=$home_target")
+    [[ -n "$home_target" ]] && SANDBOX_ARGS+=(-e "HOME=$home_target")
 
     if [[ $GUI -eq 1 ]]; then
         [[ -n "${WAYLAND_DISPLAY:-}" ]] \
@@ -175,6 +177,15 @@ sandbox_build_args() {
     # --host-network (podman can't set it there, and :80 would be the host's privileged port).
     [[ "$KIT" == liferay && $HOST_NET -ne 1 ]] \
         && SANDBOX_ARGS+=(--sysctl net.ipv4.ip_unprivileged_port_start=0)
+
+    # secure kit: FUSE for the in-container gocryptfs home (CAP_SYS_ADMIN is confined to the
+    # rootless user namespace) and Cloudflare DNS only — so it can't share the host network
+    # (that would use the host's resolver instead).
+    if [[ "$KIT" == secure ]]; then
+        [[ $HOST_NET -eq 1 ]] \
+            && sb_die "the secure kit uses Cloudflare DNS (1.1.1.1) and can't use --host-network"
+        SANDBOX_ARGS+=(--device /dev/fuse --cap-add SYS_ADMIN --dns 1.1.1.1 --dns 1.0.0.1)
+    fi
 
     [[ $HOST_NET -eq 1 ]] && SANDBOX_ARGS+=(--network host)
     [[ $KVM -eq 1 ]] && SANDBOX_ARGS+=(--device /dev/kvm)

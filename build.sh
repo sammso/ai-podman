@@ -3,7 +3,8 @@
 #
 # Usage:
 #   ./build.sh                 build everything (aibase first)
-#   ./build.sh aibase|liferay|dev|android|node   build one target (aibase is NOT auto-rebuilt)
+#   ./build.sh aibase|liferay|dev|android|node|secure   build one target (aibase is NOT auto-rebuilt;
+#                               secure is standalone, FROM debian:trixie)
 #   ./build.sh --no-cache [target]            pass --no-cache to podman build
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -17,29 +18,73 @@ fi
 if [[ $# -gt 0 ]]; then
     TARGETS=("$@")
 else
-    TARGETS=(aibase liferay dev android node)
+    TARGETS=(aibase liferay dev android node secure)
 fi
 
-# Newest Zed release tag (e.g. v1.30.2), resolved on the host so the liferay image's Zed layer is
-# rebuilt exactly when a new release appears (a constant "latest" would stay cached forever).
-# ZED_VERSION in the environment overrides (a tag, or "latest"); on lookup failure fall back to
-# "latest" — that still installs the newest release, but only when the layer isn't cached.
-zed_version() {
-    if [[ -n "${ZED_VERSION:-}" ]]; then printf '%s' "$ZED_VERSION"; return; fi
-    local tag
-    tag=$(curl -fsSL --retry 2 -m 20 https://api.github.com/repos/zed-industries/zed/releases/latest 2>/dev/null \
-        | sed -n 's/^  "tag_name": "\(v[^"]*\)".*/\1/p' | head -1) || true
+# Newest GitHub release tag of <owner/repo>, resolved on the host and passed as a --build-arg so
+# the app's layer is rebuilt exactly when a new release appears (a constant "latest" would stay
+# cached forever). <VAR> in the environment overrides (a tag, or "latest"); on lookup failure fall
+# back to "latest" — that still installs the newest release, but only when the layer isn't cached.
+#   latest_tag <VAR> <owner/repo> <label>
+latest_tag() {
+    local var="$1" repo="$2" label="$3" tag
+    if [[ -n "${!var:-}" ]]; then printf '%s' "${!var}"; return; fi
+    tag=$(curl -fsSL --retry 2 -m 20 "https://api.github.com/repos/$repo/releases/latest" 2>/dev/null \
+        | sed -n 's/^  "tag_name": "\([^"]*\)".*/\1/p' | head -1) || true
     if [[ -n "$tag" ]]; then printf '%s' "$tag"
-    else echo "WARN: could not resolve the latest Zed release; using ZED_VERSION=latest" >&2; printf 'latest'; fi
+    else echo "WARN: could not resolve the latest $label release; using $var=latest" >&2; printf 'latest'; fi
+}
+
+# Add "--build-arg VAR=<tag>" for <owner/repo> to kit_args and report it.
+add_version_arg() {
+    local v; v=$(latest_tag "$1" "$2" "$3")
+    kit_args+=(--build-arg "$1=$v")
+    echo "==> $3: $v"
+}
+
+# Newest Debian trixie(-security) version of <package> (madison), as a cache key build-arg so the
+# apt layer re-runs exactly when Debian ships an update. <VAR> in the environment overrides.
+#   add_debian_version_arg <VAR> <package> <label>
+add_debian_version_arg() {
+    local var="$1" pkg="$2" label="$3" v
+    v="${!var:-}"
+    if [[ -z "$v" ]]; then
+        v=$(curl -fsSL --retry 2 -m 20 \
+            "https://qa.debian.org/madison.php?package=$pkg&table=debian&a=amd64&s=trixie,trixie-security&text=on" \
+            2>/dev/null | awk -F'|' '{gsub(/ /,"",$2); print $2}' | sort -V | tail -1) || true
+        [[ -n "$v" ]] || { echo "WARN: could not resolve the Debian $label version" >&2; v=unknown; }
+    fi
+    kit_args+=(--build-arg "$var=$v")
+    echo "==> $label: $v"
+}
+
+# Current google-chrome-stable version from Google's apt index — cache key for the secure kit's
+# Widevine layer (the CDM is taken from Chrome's package). CHROME_VERSION overrides.
+add_chrome_version_arg() {
+    local v="${CHROME_VERSION:-}"
+    if [[ -z "$v" ]]; then
+        v=$(curl -fsSL --retry 2 -m 20 \
+            https://dl.google.com/linux/chrome/deb/dists/stable/main/binary-amd64/Packages 2>/dev/null \
+            | awk '/^Package: google-chrome-stable$/{f=1} f&&/^Version:/{print $2; exit}') || true
+        [[ -n "$v" ]] || { echo "WARN: could not resolve the Chrome version (Widevine)" >&2; v=unknown; }
+    fi
+    kit_args+=(--build-arg "CHROME_VERSION=$v")
+    echo "==> Widevine (from Chrome): $v"
 }
 
 build_one() {
     local kit="$1"
     local -a kit_args=()
-    if [[ "$kit" == liferay ]]; then
-        kit_args+=(--build-arg "ZED_VERSION=$(zed_version)")
-        echo "==> Zed: ${kit_args[1]#ZED_VERSION=}"
-    fi
+    case "$kit" in
+        liferay) add_version_arg ZED_VERSION zed-industries/zed Zed ;;
+        secure)
+            add_debian_version_arg CHROMIUM_VERSION chromium "Chromium (Debian)"
+            add_chrome_version_arg
+            add_version_arg PHOTOCRAFT_VERSION storytold/photocraft PhotoCraft
+            add_version_arg FILMCRAFT_VERSION storytold/filmcraft FilmCraft
+            add_version_arg PDFCRAFT_VERSION storytold/pdfcraft PdfCraft
+            add_version_arg WORDCRAFT_VERSION storytold/wordcraft WordCraft ;;
+    esac
     echo "==> Building localhost/ai-${kit}:latest"
     podman build "${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}" "${kit_args[@]+"${kit_args[@]}"}" \
         -t "localhost/ai-${kit}:latest" \
@@ -49,8 +94,8 @@ build_one() {
 
 for kit in "${TARGETS[@]}"; do
     case "$kit" in
-        aibase|liferay|dev|android|node) build_one "$kit" ;;
-        *) echo "Unknown target: $kit (expected aibase|liferay|dev|android|node)" >&2; exit 1 ;;
+        aibase|liferay|dev|android|node|secure) build_one "$kit" ;;
+        *) echo "Unknown target: $kit (expected aibase|liferay|dev|android|node|secure)" >&2; exit 1 ;;
     esac
 done
 

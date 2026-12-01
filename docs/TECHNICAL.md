@@ -21,9 +21,17 @@ ubuntu:24.04
             ├── localhost/ai-dev     + JDK 17/21/25 (default 21)
             ├── localhost/ai-android + Android Studio, Android SDK + emulator, Flutter
             └── localhost/ai-node    + fnm (switchable Node), VS Code, WebStorm
+
+debian:trixie (standalone — no AI tooling, not based on aibase)
+    └── localhost/ai-secure          Chromium (Debian), PhotoCraft/FilmCraft/PdfCraft/WordCraft,
+                                     PCManFM-Qt + LXImage-Qt, gocryptfs
+                                     encrypted home, Cloudflare DNS — see secure/README.md
 ```
 
-Each `FROM localhost/ai-aibase:latest`; base is `FROM ubuntu:24.04`. Because the kits share a
+Each `FROM localhost/ai-aibase:latest`; base is `FROM ubuntu:24.04`. The `secure` kit is the
+exception: it is standalone, and the sandbox scripts give it `--device /dev/fuse --cap-add
+SYS_ADMIN` (for the in-container gocryptfs home) and `--dns 1.1.1.1 --dns 1.0.0.1`, and they
+refuse `--host-network` for it. Because the kits share a
 base, `build.sh` builds **base first**:
 
 ```bash

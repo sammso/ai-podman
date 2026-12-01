@@ -29,6 +29,7 @@ _sb_gui_apps() {
         liferay) printf '%s\n' "${base[@]}" idea zed ;;
         node)    printf '%s\n' "${base[@]}" code webstorm ;;
         android) printf '%s\n' "${base[@]}" studio ;;
+        secure)  printf '%s\n' chromium files lximage-qt lxqt-archiver photocraft filmcraft pdfcraft wordcraft ;;          # standalone image, no aibase apps
         *)       printf '%s\n' "${base[@]}" ;;   # aibase, dev, unknown
     esac
 }

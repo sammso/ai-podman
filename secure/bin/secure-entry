@@ -1,0 +1,12 @@
+#!/bin/bash
+# ENTRYPOINT of the secure kit: unlock the encrypted home on the run's terminal, then run the
+# command. Named sandboxes (connect-sandboxed.sh) start detached with AI_SECURE_DEFER=1 and
+# unlock on attach instead.
+if [[ "${AI_SECURE_DEFER:-0}" != 1 ]]; then
+    if [[ ! -t 0 ]]; then
+        echo "error: the secure kit asks for the home password — start it from a terminal" >&2
+        exit 1
+    fi
+    secure-unlock -q || exit 1
+fi
+exec "$@"
