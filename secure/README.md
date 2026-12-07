@@ -34,6 +34,7 @@ not based on aibase) and contains:
   directory stored in the sandbox dir.
 - **Cloudflare DNS**: the container resolves only through 1.1.1.1 / 1.0.0.1, and Chromium's
   DNS-over-HTTPS is pinned to Cloudflare by managed policy.
+- **Sound** (under `--gui`): Chromium and the other apps play through the host's PipeWire/PulseAudio.
 
 ```bash
 ./build.sh secure

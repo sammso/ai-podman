@@ -137,7 +137,13 @@ sandbox_build_args() {
         fi
         # Audio (low-risk): PipeWire / PulseAudio-compat sockets if present.
         [[ -S "$rundir/pipewire-0" ]] && SANDBOX_ARGS+=(-v "$rundir/pipewire-0:$rundir/pipewire-0")
-        [[ -S "$rundir/pulse/native" ]] && SANDBOX_ARGS+=(-v "$rundir/pulse/native:$rundir/pulse/native")
+        # PULSE_SERVER: the runtime-dir tmpfs is root-owned, and libpulse refuses a runtime dir
+        # it doesn't own ("XDG_RUNTIME_DIR ... is not owned by us") and so never finds the
+        # socket on its own — point it at the socket directly (browsers' sound goes this way).
+        [[ -S "$rundir/pulse/native" ]] && SANDBOX_ARGS+=(
+            -v "$rundir/pulse/native:$rundir/pulse/native"
+            -e "PULSE_SERVER=unix:$rundir/pulse/native"
+        )
     fi
 
     if [[ $X11 -eq 1 ]]; then

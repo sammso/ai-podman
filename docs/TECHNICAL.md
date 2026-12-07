@@ -193,7 +193,9 @@ themselves (and their short launch commands) come from the base image — see
 [aibase/README.md](../aibase/README.md#gui-apps). This section covers the plumbing.
 
 `--gui` gives the container a writable `XDG_RUNTIME_DIR` and shares the Wayland and audio
-(PipeWire/PulseAudio) sockets, so dconf/GSettings and sound work. It binds only those sockets,
+(PipeWire/PulseAudio) sockets, so dconf/GSettings and sound work. `PULSE_SERVER` points at the
+PulseAudio socket directly, because the runtime-dir tmpfs is root-owned and libpulse otherwise
+refuses to look in it. It binds only those sockets,
 never the whole runtime dir, so the host podman socket is not exposed. By **default the host
 session D-Bus is NOT shared**, so GUI open/save dialogs use each app's own in-container chooser
 and browse the **container** filesystem (`/work`, `/home/ubuntu`) — a harmless `Failed to
