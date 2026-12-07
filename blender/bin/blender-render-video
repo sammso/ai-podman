@@ -1,0 +1,71 @@
+#!/bin/bash
+# Render a .blend's animation to a video file (headless, Blender's bundled FFmpeg).
+#   blender-render-video <file.blend> [out] [--codec h264|h265|av1|mpeg2|webm]
+#                        [--fps N] [--start N] [--end N] [--scene NAME]
+# Defaults: H.264 in MP4, the scene's own frame range and fps; out = <file>.<ext> next to it.
+set -euo pipefail
+usage() { sed -n '2,5s/^# \{0,1\}//p' "$0"; exit "${1:-0}"; }
+
+blend="" out="" codec=h264 fps="" start="" end="" scene=""
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --codec) codec="${2:?}"; shift ;;
+        --fps)   fps="${2:?}"; shift ;;
+        --start) start="${2:?}"; shift ;;
+        --end)   end="${2:?}"; shift ;;
+        --scene) scene="${2:?}"; shift ;;
+        -h|--help) usage 0 ;;
+        -*) echo "unknown option: $1" >&2; usage 1 ;;
+        *) if [[ -z "$blend" ]]; then blend="$1"; elif [[ -z "$out" ]]; then out="$1"; else usage 1; fi ;;
+    esac
+    shift
+done
+[[ -n "$blend" ]] || usage 1
+[[ -f "$blend" ]] || { echo "not found: $blend" >&2; exit 1; }
+
+case "$codec" in   # container codec extension
+    h264)  fmt=MPEG4 c=H264  ext=mp4 ;;
+    h265)  fmt=MPEG4 c=H265  ext=mp4 ;;
+    av1)   fmt=MPEG4 c=AV1   ext=mp4 ;;
+    mpeg2) fmt=MPEG2 c=MPEG2 ext=mpg ;;
+    webm)  fmt=WEBM  c=WEBM  ext=webm ;;
+    *) echo "unknown codec: $codec (h264|h265|av1|mpeg2|webm)" >&2; exit 1 ;;
+esac
+[[ -n "$out" ]] || out="${blend%.blend}.$ext"
+out=$(realpath -m -- "$out")
+
+export BRV_OUT="$out" BRV_FMT="$fmt" BRV_CODEC="$c" BRV_FPS="$fps" BRV_START="$start" \
+       BRV_END="$end" BRV_SCENE="$scene"
+/opt/blender/blender -b "$blend" --python-exit-code 1 --python-expr '
+import os, bpy
+e = os.environ
+scene = bpy.data.scenes[e["BRV_SCENE"]] if e["BRV_SCENE"] else bpy.context.scene
+if e["BRV_FPS"]:   scene.render.fps = int(e["BRV_FPS"]); scene.render.fps_base = 1.0
+if e["BRV_START"]: scene.frame_start = int(e["BRV_START"])
+if e["BRV_END"]:   scene.frame_end = int(e["BRV_END"])
+im = scene.render.image_settings
+if hasattr(im, "media_type"):
+    im.media_type = "VIDEO"
+im.file_format = "FFMPEG"
+ff = scene.render.ffmpeg
+ff.format = e["BRV_FMT"]
+ff.codec = e["BRV_CODEC"]
+if e["BRV_CODEC"] in ("H264", "H265", "AV1", "WEBM"):
+    ff.constant_rate_factor = "HIGH"
+# Audio track only when the scene has sound strips (otherwise a silent track would be added).
+sed = scene.sequence_editor
+strips = (getattr(sed, "strips_all", None) or getattr(sed, "sequences_all", None) or []) if sed else []
+if any(s.type == "SOUND" for s in strips):
+    ff.audio_codec = {"MPEG4": "AAC", "WEBM": "VORBIS"}.get(e["BRV_FMT"], "MP2")
+scene.render.use_file_extension = False
+scene.render.filepath = e["BRV_OUT"]
+print("Rendering %s frames %d-%d @ %.3g fps -> %s (%s/%s)" % (scene.name, scene.frame_start,
+      scene.frame_end, scene.render.fps / scene.render.fps_base, e["BRV_OUT"], ff.format, ff.codec))
+bpy.ops.render.render(animation=True, scene=scene.name)
+' | grep -vE '^(Fra:|Append frame|Time:|Saved:)' || true
+
+[[ -s "$out" ]] || { echo "render failed: no $out" >&2; exit 1; }
+ffprobe -v error -select_streams v:0 -count_frames \
+    -show_entries stream=codec_name,width,height,r_frame_rate,nb_read_frames:format=duration,size \
+    -of default=noprint_wrappers=1 "$out"
+echo "$out"

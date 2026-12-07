@@ -1,0 +1,38 @@
+# localhost/ai-blender — 3D design with AI agents, on top of ai-aibase.
+# Blender (official build) + Blender Lab's MCP server, wired into Claude Code and Codex: the
+# agent drives the running Blender (scene inspection, bpy code, rendering) over MCP.
+#   AI CLI ⇐ MCP/stdio ⇒ blender-mcp ⇐ TCP localhost:9876 ⇒ Blender add-on "mcp" (auto-starts)
+# Run: podman/run-sandboxed.sh --gui --persist-work blender <dir>   then `blender` + `claude`
+FROM localhost/ai-aibase:latest
+
+# Blender — BLENDER_VERSION resolved by build.sh (newest on download.blender.org), sha256-checked
+ARG BLENDER_VERSION=latest
+COPY scripts/install-blender.sh /opt/build/
+RUN bash /opt/build/install-blender.sh "$BLENDER_VERSION" && rm -rf /opt/build
+
+# Blender Lab MCP: server (venv) + add-on (system extensions repo, enabled for every profile)
+ARG BLENDER_MCP_VERSION=latest
+COPY scripts/install-blender-mcp.sh /opt/build/
+RUN bash /opt/build/install-blender-mcp.sh "$BLENDER_MCP_VERSION" && rm -rf /opt/build
+# The MCP server's background-mode tools launch this Blender when no GUI instance is running.
+ENV BLENDER_PATH=/opt/blender/blender
+
+# Video tooling around Blender's built-in (bundled FFmpeg) animation export: ffmpeg/ffprobe CLI,
+# mpv player, and `blender-render-video` (headless .blend → mp4/mpg/webm)
+COPY scripts/install-blender-video.sh /opt/build/
+RUN bash /opt/build/install-blender-video.sh && rm -rf /opt/build
+COPY blender/bin/blender-render-video /usr/local/bin/
+
+# Register the MCP server with Claude Code / Codex on the first interactive shell of each HOME
+COPY blender/bin/blender-mcp-setup /usr/local/bin/
+COPY blender/blender-mcp-hook.sh /etc/ai-dev/bash/
+RUN chmod +x /usr/local/bin/blender-mcp-setup /usr/local/bin/blender-render-video \
+    && printf '\n# ai-dev blender kit: register the blender MCP with the AI CLIs\n[ -r /etc/ai-dev/bash/blender-mcp-hook.sh ] && . /etc/ai-dev/bash/blender-mcp-hook.sh\n' \
+        >> /etc/bash.bashrc
+
+# `tools` banner: append the blender section and name the image
+COPY blender/tools.d/50-blender.txt /etc/ai-dev/tools.d/
+RUN echo blender > /etc/ai-dev/kit
+
+LABEL org.opencontainers.image.title="ai-blender" \
+      org.opencontainers.image.description="3D design with AI: Blender + Blender Lab MCP server wired into Claude Code and Codex"

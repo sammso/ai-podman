@@ -1,0 +1,9 @@
+Blender + MCP
+  blender             Blender (needs --gui); its MCP add-on listens on localhost:9876
+  blender-mcp         Blender Lab MCP server (stdio) — registered with claude/codex as "blender"
+  blender-mcp-setup   (re)register the MCP server with Claude Code and Codex
+                      then e.g.: claude "use the blender MCP to model a low-poly house"
+  blender -b -c blender_mcp   headless Blender serving MCP (no GUI)
+  blender-render-video  render a .blend's animation to video   (x.blend [out.mp4] --codec h264|h265|av1|mpeg2|webm)
+  ffmpeg / ffprobe    convert / inspect videos   (ffmpeg -i out.mp4 out.gif)
+  mpv                 video player (needs --gui)

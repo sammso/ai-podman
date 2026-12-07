@@ -6,7 +6,7 @@ SSH keys and other projects stay invisible.
 
 One base image carries the AI coding CLIs (Claude Code, Codex, Pi, T3, Antigravity), Claude
 Desktop, the ChatGPT/Codex and T3 Code desktop apps, Google Chrome, Node 22 LTS and CLI
-essentials. Three dev-kit images build on it:
+essentials. The dev-kit images build on it:
 
 | Image | Adds |
 |-------|------|
@@ -15,6 +15,7 @@ essentials. Three dev-kit images build on it:
 | [`localhost/ai-dev`](dev/README.md) | Temurin JDK 17/21/25 (default 21); Node/NPM LTS from base |
 | [`localhost/ai-android`](android/README.md) | Android Studio, JDK 17 default, Android SDK + emulator, Flutter, React Native-ready |
 | [`localhost/ai-node`](node/README.md) | Node.js: fnm (switchable Node 20/22), Visual Studio Code, JetBrains WebStorm |
+| [`localhost/ai-blender`](blender/README.md) | Blender (official build) + Blender Lab's MCP server, wired into Claude Code and Codex, for AI-driven 3D design |
 
 Separately, a standalone image with **no** AI tooling (`FROM debian:trixie`):
 

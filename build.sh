@@ -3,7 +3,7 @@
 #
 # Usage:
 #   ./build.sh                 build everything (aibase first)
-#   ./build.sh aibase|liferay|dev|android|node|secure   build one target (aibase is NOT auto-rebuilt;
+#   ./build.sh aibase|liferay|dev|android|node|secure|blender   build one target (aibase is NOT auto-rebuilt;
 #                               secure is standalone, FROM debian:trixie)
 #   ./build.sh --no-cache [target]            pass --no-cache to podman build
 set -euo pipefail
@@ -18,7 +18,7 @@ fi
 if [[ $# -gt 0 ]]; then
     TARGETS=("$@")
 else
-    TARGETS=(aibase liferay dev android node secure)
+    TARGETS=(aibase liferay dev android node secure blender)
 fi
 
 # Newest GitHub release tag of <owner/repo>, resolved on the host and passed as a --build-arg so
@@ -72,6 +72,35 @@ add_chrome_version_arg() {
     echo "==> Widevine (from Chrome): $v"
 }
 
+# Newest Blender release on download.blender.org (newest BlenderX.Y/ series, newest X.Y.Z Linux
+# tarball in it) — cache key so the Blender layer rebuilds on a new release. BLENDER_VERSION overrides.
+add_blender_version_arg() {
+    local v="${BLENDER_VERSION:-}" rel=https://download.blender.org/release series
+    if [[ -z "$v" ]]; then
+        series=$(curl -fsSL --retry 2 -m 20 "$rel/" 2>/dev/null \
+            | grep -oE 'Blender[0-9]+\.[0-9]+/' | sort -uV | tail -1) || true
+        [[ -n "$series" ]] && v=$(curl -fsSL --retry 2 -m 20 "$rel/$series" 2>/dev/null \
+            | grep -oE 'blender-[0-9]+\.[0-9]+\.[0-9]+-linux-x64\.tar\.xz' \
+            | sed 's/^blender-//; s/-linux.*//' | sort -uV | tail -1) || true
+        [[ -n "$v" ]] || { echo "WARN: could not resolve the Blender version; using latest" >&2; v=latest; }
+    fi
+    kit_args+=(--build-arg "BLENDER_VERSION=$v")
+    echo "==> Blender: $v"
+}
+
+# Newest release tag of Blender Lab's MCP server (projects.blender.org Gitea API).
+add_blender_mcp_version_arg() {
+    local v="${BLENDER_MCP_VERSION:-}"
+    if [[ -z "$v" ]]; then
+        v=$(curl -fsSL --retry 2 -m 20 \
+            https://projects.blender.org/api/v1/repos/lab/blender_mcp/releases/latest 2>/dev/null \
+            | python3 -c 'import json,sys; print(json.load(sys.stdin)["tag_name"])' 2>/dev/null) || true
+        [[ -n "$v" ]] || { echo "WARN: could not resolve the Blender MCP release; using latest" >&2; v=latest; }
+    fi
+    kit_args+=(--build-arg "BLENDER_MCP_VERSION=$v")
+    echo "==> Blender MCP: $v"
+}
+
 build_one() {
     local kit="$1"
     local -a kit_args=()
@@ -84,6 +113,9 @@ build_one() {
             add_version_arg FILMCRAFT_VERSION storytold/filmcraft FilmCraft
             add_version_arg PDFCRAFT_VERSION storytold/pdfcraft PdfCraft
             add_version_arg WORDCRAFT_VERSION storytold/wordcraft WordCraft ;;
+        blender)
+            add_blender_version_arg
+            add_blender_mcp_version_arg ;;
     esac
     echo "==> Building localhost/ai-${kit}:latest"
     podman build "${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}" "${kit_args[@]+"${kit_args[@]}"}" \
@@ -94,8 +126,8 @@ build_one() {
 
 for kit in "${TARGETS[@]}"; do
     case "$kit" in
-        aibase|liferay|dev|android|node|secure) build_one "$kit" ;;
-        *) echo "Unknown target: $kit (expected aibase|liferay|dev|android|node|secure)" >&2; exit 1 ;;
+        aibase|liferay|dev|android|node|secure|blender) build_one "$kit" ;;
+        *) echo "Unknown target: $kit (expected aibase|liferay|dev|android|node|secure|blender)" >&2; exit 1 ;;
     esac
 done
 
