@@ -9,6 +9,10 @@ tools are included, and it adds:
   ([source](https://projects.blender.org/lab/blender_mcp), GPL-3.0). It is already registered
   with Claude Code and Codex as `blender`, so the agent can drive the open Blender: inspect the
   scene, run `bpy` code to model, take screenshots and render.
+- **[SolidCraft](https://github.com/tangency-labs/solidcraft)**: open-source parametric CAD
+  (Apache-2.0/MIT, pure Rust): sketches with constraints, a feature timeline, sheet metal, and
+  STEP/IGES/3MF/STL/OBJ/GLB/USD export. Its built-in MCP server is registered as `solidcraft`,
+  so the agent can design precise, dimensioned parts. See [SolidCraft](#solidcraft).
 
 ```
 claude / codex  ⇐ MCP (stdio) ⇒  blender-mcp  ⇐ TCP localhost:9876 ⇒  Blender add-on "mcp"
@@ -69,6 +73,36 @@ and `scene.render.ffmpeg`, or just call `blender-render-video` from the shell.
 Rendering runs on the CPU in a sandbox without a GPU: EEVEE then uses software OpenGL and is
 slow. For quick previews, use the Workbench engine or lower the resolution.
 
+## SolidCraft
+
+```
+claude / codex  ⇐ MCP (stdio) ⇒  solidcraft-cli mcp  ⇐ control channel localhost:27878 ⇒  SolidCraft window
+                                       └─ no window running → models headless (same tools)
+```
+
+```bash
+solidcraft                  # opens on the host desktop (needs --gui), control channel on
+claude "use the solidcraft MCP to design a 40 mm cable clip, then export STEP and STL to /work"
+```
+
+- **Live or headless.** The `solidcraft` launcher starts the app with `--control 27878`, which
+  is off by default in SolidCraft, so agents see and edit the open window. With no window
+  running, `solidcraft-cli mcp` works on its own headless document. The agent can still open,
+  save, export and take screenshots.
+- **Registration.** `blender-mcp-setup` registers
+  `solidcraft-cli mcp --allow-path /work --all-tools` as `solidcraft` with Claude Code and
+  Codex. `--allow-path /work` lets it read and write designs in the project dir, and
+  `--all-tools` lists screenshot, export, open and save next to the default tools. SolidCraft
+  can also add itself to AI apps at startup (Settings → Assistant). It uses the same name, so the
+  two don't duplicate.
+- **Exports** go to `/work`, for example a `.step` for other CAD tools or an `.stl` or `.3mf`
+  for 3D printing. To bring a part into Blender, export `glb` or `obj` and import it there,
+  either by hand or by the agent through the blender MCP.
+- **File dialogs** use xdg-desktop-portal with the LXQt chooser on a private session bus, the
+  same setup as the secure kit's ArtCraft apps.
+- `solidcraft-cli` is also a headless command runner. Run `solidcraft-cli --help`, and
+  `solidcraft-cli gpu` to list graphics adapters.
+
 ## Security
 
 The MCP server lets the agent **run arbitrary Python inside Blender**, and Blender's Python can
@@ -77,8 +111,18 @@ the agent sees only `/work` and the container. The bridge listens on `127.0.0.1`
 container's own network namespace. Under `--host-network` it is on the host's loopback, where
 other local processes could reach it.
 
+SolidCraft's control channel follows the same rule: it listens on `127.0.0.1:27878` inside the
+container, and each launch gets a fresh token that only the container user can read. Its MCP
+server reads and writes files only in `/work` and its own scratch folder.
+
+SolidCraft's anonymous usage statistics (on by default upstream) and its update check are turned
+off in the image with `SOLIDCRAFT_NO_TELEMETRY=1` and `SOLIDCRAFT_UPDATE_CHECK=0`. Updates come
+from rebuilding the image.
+
 ## Versions
 
-`./build.sh blender` looks up the newest Blender release and the newest Blender MCP release tag.
-The image is rebuilt only when one of them changes. To pin them, set `BLENDER_VERSION=5.3.0` or
-`BLENDER_MCP_VERSION=v1.0.3`. The add-on needs Blender 5.1 or newer.
+`./build.sh blender` looks up the newest Blender release, the newest Blender MCP release tag and
+the newest SolidCraft release, skipping nightlies. The image is rebuilt only when one of them
+changes. To pin them, set `BLENDER_VERSION=5.3.0`, `BLENDER_MCP_VERSION=v1.0.3` or
+`SOLIDCRAFT_VERSION=v0.58.3`. The SolidCraft `.deb` is checked against the sha256 digest GitHub
+publishes for it. The add-on needs Blender 5.1 or newer.

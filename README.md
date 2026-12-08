@@ -15,7 +15,7 @@ essentials. The dev-kit images build on it:
 | [`localhost/ai-dev`](dev/README.md) | Temurin JDK 17/21/25 (default 21); Node/NPM LTS from base |
 | [`localhost/ai-android`](android/README.md) | Android Studio, JDK 17 default, Android SDK + emulator, Flutter, React Native-ready |
 | [`localhost/ai-node`](node/README.md) | Node.js: fnm (switchable Node 20/22), Visual Studio Code, JetBrains WebStorm |
-| [`localhost/ai-blender`](blender/README.md) | Blender (official build) + Blender Lab's MCP server, wired into Claude Code and Codex, for AI-driven 3D design |
+| [`localhost/ai-blender`](blender/README.md) | Blender (official build) + Blender Lab's MCP server and SolidCraft parametric CAD with its MCP server, wired into Claude Code and Codex, for AI-driven 3D design |
 
 Separately, a standalone image with **no** AI tooling (`FROM debian:trixie`):
 

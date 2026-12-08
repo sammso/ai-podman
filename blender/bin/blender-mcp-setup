@@ -1,28 +1,41 @@
 #!/bin/bash
-# Register Blender Lab's MCP server (`blender-mcp`, stdio) with the AI CLIs in this HOME:
-# Claude Code (user scope) and Codex. Idempotent. -q: quiet (used by the shell hook).
+# Register this kit's MCP servers (stdio) with the AI CLIs in this HOME — Claude Code (user scope)
+# and Codex. Idempotent. -q: quiet (used by the shell hook).
+#   blender     Blender Lab's `blender-mcp` (talks to the Blender add-on on localhost:9876)
+#   solidcraft  `solidcraft-cli mcp`: drives the open SolidCraft window, or models headless
 quiet=0; [[ "${1:-}" == -q ]] && quiet=1
 rc=0
 say() { [[ $quiet -eq 1 ]] || echo "$@"; }
 
-if command -v claude >/dev/null; then
-    if grep -qs '"blender"' "$HOME/.claude.json" && claude mcp get blender >/dev/null 2>&1; then
-        say "Claude Code: blender MCP already registered"
-    elif claude mcp add --scope user blender -- blender-mcp >/dev/null 2>&1; then
-        say "Claude Code: registered blender MCP (user scope)"
-    else
-        echo "Claude Code: could not register the blender MCP" >&2; rc=1
+# register <name> <command> [args...]
+register() {
+    local name="$1"; shift
+    if command -v claude >/dev/null; then
+        if grep -qs "\"$name\"" "$HOME/.claude.json" && claude mcp get "$name" >/dev/null 2>&1; then
+            say "Claude Code: $name MCP already registered"
+        elif claude mcp add --scope user "$name" -- "$@" >/dev/null 2>&1; then
+            say "Claude Code: registered $name MCP (user scope)"
+        else
+            echo "Claude Code: could not register the $name MCP" >&2; rc=1
+        fi
     fi
-fi
-if command -v codex >/dev/null; then
-    if grep -qs '^\[mcp_servers\.blender\]' "$HOME/.codex/config.toml"; then
-        say "Codex: blender MCP already registered"
-    elif codex mcp add blender -- blender-mcp >/dev/null 2>&1; then
-        say "Codex: registered blender MCP"
-    else
-        echo "Codex: could not register the blender MCP" >&2; rc=1
+    if command -v codex >/dev/null; then
+        if grep -qs "^\[mcp_servers\.$name\]" "$HOME/.codex/config.toml"; then
+            say "Codex: $name MCP already registered"
+        elif codex mcp add "$name" -- "$@" >/dev/null 2>&1; then
+            say "Codex: registered $name MCP"
+        else
+            echo "Codex: could not register the $name MCP" >&2; rc=1
+        fi
     fi
-fi
-say "Start Blender (\`blender\`, needs --gui) — the add-on listens on localhost:9876 — then ask"
+}
+
+register blender blender-mcp
+# --allow-path /work: designs and exports may be read/written in the project dir (plus the
+# server's own scratch dir); --all-tools: also list screenshot/export/open/save etc.
+command -v solidcraft-cli >/dev/null && register solidcraft solidcraft-cli mcp --allow-path /work --all-tools
+
+say "Start Blender (\`blender\`) and/or SolidCraft (\`solidcraft\`) — both need --gui — then ask"
 say "the agent, e.g.: claude \"use the blender MCP to model a low-poly tree\""
+say "             or: claude \"use the solidcraft MCP to design a 40 mm cable clip and export STEP to /work\""
 exit $rc

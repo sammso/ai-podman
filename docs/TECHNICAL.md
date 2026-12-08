@@ -21,8 +21,8 @@ ubuntu:24.04
             ├── localhost/ai-dev     + JDK 17/21/25 (default 21)
             ├── localhost/ai-android + Android Studio, Android SDK + emulator, Flutter
             ├── localhost/ai-node    + fnm (switchable Node), VS Code, WebStorm
-            └── localhost/ai-blender + Blender, Blender Lab MCP server (registered with
-                                       Claude Code / Codex)
+            └── localhost/ai-blender + Blender, Blender Lab MCP server, SolidCraft CAD
+                                       (MCP servers registered with Claude Code / Codex)
 
 debian:trixie (standalone — no AI tooling, not based on aibase)
     └── localhost/ai-secure          Chromium (Debian), PhotoCraft/FilmCraft/PdfCraft/WordCraft,

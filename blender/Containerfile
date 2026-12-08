@@ -17,6 +17,16 @@ RUN bash /opt/build/install-blender-mcp.sh "$BLENDER_MCP_VERSION" && rm -rf /opt
 # The MCP server's background-mode tools launch this Blender when no GUI instance is running.
 ENV BLENDER_PATH=/opt/blender/blender
 
+# SolidCraft — parametric CAD with a built-in MCP server (`solidcraft-cli mcp`); SOLIDCRAFT_VERSION
+# resolved by build.sh (newest non-nightly release), sha256-checked
+ARG SOLIDCRAFT_VERSION=latest
+COPY scripts/install-solidcraft.sh /opt/build/
+RUN bash /opt/build/install-solidcraft.sh "$SOLIDCRAFT_VERSION" && rm -rf /opt/build
+# No anonymous usage statistics (on by default upstream) and no update checks (updates come from
+# rebuilding the image; the app can't apt-install inside it anyway)
+ENV SOLIDCRAFT_NO_TELEMETRY=1 \
+    SOLIDCRAFT_UPDATE_CHECK=0
+
 # Video tooling around Blender's built-in (bundled FFmpeg) animation export: ffmpeg/ffprobe CLI,
 # mpv player, and `blender-render-video` (headless .blend → mp4/mpg/webm)
 COPY scripts/install-blender-video.sh /opt/build/
@@ -35,4 +45,4 @@ COPY blender/tools.d/50-blender.txt /etc/ai-dev/tools.d/
 RUN echo blender > /etc/ai-dev/kit
 
 LABEL org.opencontainers.image.title="ai-blender" \
-      org.opencontainers.image.description="3D design with AI: Blender + Blender Lab MCP server wired into Claude Code and Codex"
+      org.opencontainers.image.description="3D design with AI: Blender + Blender Lab MCP server and SolidCraft CAD (MCP), wired into Claude Code and Codex"

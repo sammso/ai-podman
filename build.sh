@@ -101,6 +101,22 @@ add_blender_mcp_version_arg() {
     echo "==> Blender MCP: $v"
 }
 
+# Newest SolidCraft release that isn't a nightly. All its releases are flagged prerelease, so
+# GitHub's /releases/latest is a 404 for it. SOLIDCRAFT_VERSION overrides.
+add_solidcraft_version_arg() {
+    local v="${SOLIDCRAFT_VERSION:-}"
+    if [[ -z "$v" ]]; then
+        v=$(curl -fsSL --retry 2 -m 20 \
+            'https://api.github.com/repos/tangency-labs/solidcraft/releases?per_page=20' 2>/dev/null \
+            | python3 -c 'import json,sys
+print(next(r["tag_name"] for r in json.load(sys.stdin) if "-nightly" not in r["tag_name"] and not r.get("draft")))' \
+            2>/dev/null) || true
+        [[ -n "$v" ]] || { echo "WARN: could not resolve the SolidCraft release; using latest" >&2; v=latest; }
+    fi
+    kit_args+=(--build-arg "SOLIDCRAFT_VERSION=$v")
+    echo "==> SolidCraft: $v"
+}
+
 build_one() {
     local kit="$1"
     local -a kit_args=()
@@ -115,7 +131,8 @@ build_one() {
             add_version_arg WORDCRAFT_VERSION storytold/wordcraft WordCraft ;;
         blender)
             add_blender_version_arg
-            add_blender_mcp_version_arg ;;
+            add_blender_mcp_version_arg
+            add_solidcraft_version_arg ;;
     esac
     echo "==> Building localhost/ai-${kit}:latest"
     podman build "${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"}" "${kit_args[@]+"${kit_args[@]}"}" \

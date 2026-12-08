@@ -7,3 +7,10 @@ Blender + MCP
   blender-render-video  render a .blend's animation to video   (x.blend [out.mp4] --codec h264|h265|av1|mpeg2|webm)
   ffmpeg / ffprobe    convert / inspect videos   (ffmpeg -i out.mp4 out.gif)
   mpv                 video player (needs --gui)
+
+SolidCraft (parametric CAD) + MCP
+  solidcraft          SolidCraft (needs --gui); control channel on localhost:27878 for agents
+  solidcraft-cli mcp  its MCP server (stdio), registered as "solidcraft": live window, else headless
+                      then e.g.: claude "use the solidcraft MCP to design a bracket, export STEP to /work"
+  solidcraft-cli      headless command runner   (solidcraft-cli --help)
+  exports             step iges 3mf stl obj glb usd …  (to /work)
