@@ -138,7 +138,7 @@ Which auto-flags each kit gets on creation is defined declaratively in **`podman
 only with GUI; `kvm` only if `/dev/kvm` exists). By default `android = gui x11 kvm` (so
 `studio`/Android Studio works) and the others are `gui`. Edit that file, or a per-user
 `~/.config/ai-dev/sandbox.conf` (overrides per kit), to change it. Existing sandboxes bake their
-flags at creation — `sb rm <name>` then reconnect to apply changes.
+flags at creation — `sb update <name>` recreates one with the current flags and image.
 
 **Shell integration.** Source the helper once from your `~/.bashrc` for a short `sb` command
 with Tab-completion:
@@ -153,6 +153,7 @@ echo "source $PWD/podman/sandbox.bashrc" >> ~/.bashrc   # run from the repo root
 | `sb <name>` | connect to (or create) a sandbox |
 | `sb stop <name>` | stop (keep) |
 | `sb rm <name>` | stop and remove |
+| `sb update <name>` | recreate from the current image (after `./build.sh <kit>`) with the same kit, GUI choice and workdir, re-applying the current flags/settings; workdir files are kept, other changes in the container are lost (`-y` skips the prompt) |
 | `sb run <args…>` | one-shot `run-sandboxed.sh` passthrough |
 | `sb export` | wizard to add a menu launcher for a GUI app in a sandbox (or `sb export <args…>` = `export-app.sh` passthrough) |
 
@@ -283,7 +284,7 @@ agents — it also has the `t3code` desktop GUI; `agy` is Google's
 **Updates.** `claude`/`codex`/`pi`/`t3` are npm globals whose tree (`/opt/npm`) is owned by the
 container user, so they **self-update in-container** (no "no write permission to npm prefix"). `agy` is a
 pinned binary in `/usr/local/bin` — rebuild the base image to bump it. In
-a **named** sandbox the update persists until you `sb rm` it; ephemeral one-shot runs re-check
+a **named** sandbox the update persists until you `sb update` or `sb rm` it; ephemeral one-shot runs re-check
 each time. To pin a sandbox to the image's version, add `{"env":{"DISABLE_AUTOUPDATER":"1"}}` to
 `~/.claude/settings.json` (persists with `--persist-work`). Rebuild the image to move the pinned
 baseline for everyone.

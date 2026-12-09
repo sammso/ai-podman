@@ -44,6 +44,9 @@ sb - manage AI dev sandboxes
   sb connect <name>      same, explicit (use if <name> clashes with a subcommand)
   sb stop <name>         stop a sandbox (keeps it; reconnect restarts)
   sb rm <name>           stop and remove a sandbox
+  sb update <name>       recreate a sandbox from the current image (after ./build.sh <kit>, or
+                         to apply new sandbox settings): same kit, GUI and workdir; workdir
+                         files are kept, other changes inside the container are lost (-y: no prompt)
   sb run <args...>       one-shot run-sandboxed.sh passthrough
   sb export              wizard: add a menu launcher for a GUI app in a sandbox
   sb export <args...>    export-app.sh passthrough (e.g. sb export --remove <name> <app>)
@@ -102,6 +105,7 @@ sb() {
         connect|c)      shift; "$_SB_DIR/connect-sandboxed.sh" "$@" ;;
         stop)           shift; "$_SB_DIR/stop-sandboxed.sh" "$@" ;;
         rm|remove)      shift; "$_SB_DIR/stop-sandboxed.sh" --rm "$@" ;;
+        update|up)      shift; "$_SB_DIR/connect-sandboxed.sh" --update "$@" ;;
         run)            shift; "$_SB_DIR/run-sandboxed.sh" "$@" ;;
         export)         shift
                         if [[ $# -eq 0 ]]; then _sb_export_wizard
@@ -114,11 +118,13 @@ sb() {
 _sb_complete() {
     local cur="${COMP_WORDS[COMP_CWORD]}"
     if [[ $COMP_CWORD -eq 1 ]]; then
-        mapfile -t COMPREPLY < <(compgen -W "list ls connect stop rm run export help $(_sb_names)" -- "$cur")
+        mapfile -t COMPREPLY < <(compgen -W "list ls connect stop rm update run export help $(_sb_names)" -- "$cur")
     else
         case "${COMP_WORDS[1]}" in
             connect|c|stop|rm|remove)
                 mapfile -t COMPREPLY < <(compgen -W "$(_sb_names)" -- "$cur") ;;
+            update|up)
+                mapfile -t COMPREPLY < <(compgen -W "$(_sb_names) -y" -- "$cur") ;;
             run)
                 mapfile -t COMPREPLY < <(compgen -W "aibase liferay dev android node secure blender --gui --persist-work --host-network" -- "$cur") ;;
             export)
