@@ -76,7 +76,7 @@ sandbox_check_kit_marker() {
 
 # Populate the global SANDBOX_ARGS array with everything BETWEEN `podman run <mode>` and the
 # image (mounts, env, --gui plumbing, persistence, network, devices). Inputs are globals:
-#   KIT PROJECT_DIR GUI X11 PERSIST_WORK HOST_NET HOST_DBUS KVM DRY_RUN
+#   KIT PROJECT_DIR GUI X11 PERSIST_WORK HOST_NET HOST_DBUS KVM DRY_RUN, optional GPU
 #   optional AI_KIT_NAME (prompt/title name; defaults to KIT).
 #   optional AI_HOST_ALIASES (override the per-kit /etc/hosts aliases; "" disables).
 sandbox_build_args() {
@@ -195,5 +195,14 @@ sandbox_build_args() {
 
     [[ $HOST_NET -eq 1 ]] && SANDBOX_ARGS+=(--network host)
     [[ $KVM -eq 1 ]] && SANDBOX_ARGS+=(--device /dev/kvm)
+
+    # GPU compute (blender kit: Cycles on AMD via HIP/ROCm): the render nodes also without --gui,
+    # plus /dev/kfd (ROCm's compute interface). keep-groups keeps the user's host groups (e.g.
+    # `render`) for hosts whose device nodes aren't world-accessible.
+    if [[ ${GPU:-0} -eq 1 ]]; then
+        [[ $GUI -eq 1 ]] || SANDBOX_ARGS+=(--device /dev/dri)
+        [[ -e /dev/kfd ]] && SANDBOX_ARGS+=(--device /dev/kfd)
+        SANDBOX_ARGS+=(--group-add keep-groups)
+    fi
     return 0
 }

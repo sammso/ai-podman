@@ -5,10 +5,20 @@
 # Run: podman/run-sandboxed.sh --gui --persist-work blender <dir>   then `blender` + `claude`
 FROM localhost/ai-aibase:latest
 
+# AMD GPU rendering: HIP runtime from AMD's ROCm apt repo (ROCM_VERSION resolved by build.sh).
+# Before Blender so a Blender bump doesn't re-download it. Needs the sandbox's `gpu` flag
+# (/dev/kfd + /dev/dri) at run time.
+ARG ROCM_VERSION=7.2.4
+COPY scripts/install-rocm-hip.sh /opt/build/
+RUN bash /opt/build/install-rocm-hip.sh "$ROCM_VERSION" && rm -rf /opt/build
+
 # Blender — BLENDER_VERSION resolved by build.sh (newest on download.blender.org), sha256-checked
 ARG BLENDER_VERSION=latest
 COPY scripts/install-blender.sh /opt/build/
 RUN bash /opt/build/install-blender.sh "$BLENDER_VERSION" && rm -rf /opt/build
+# Startup script: Cycles uses the AMD GPU (HIP) when present and no device was chosen yet
+COPY blender/ai_dev_gpu.py /opt/build/
+RUN cp /opt/build/ai_dev_gpu.py /opt/blender/[0-9]*/scripts/startup/ && rm -rf /opt/build
 
 # Blender Lab MCP: server (venv) + add-on (system extensions repo, enabled for every profile)
 ARG BLENDER_MCP_VERSION=latest

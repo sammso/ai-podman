@@ -21,7 +21,8 @@ ubuntu:24.04
             ├── localhost/ai-dev     + JDK 17/21/25 (default 21)
             ├── localhost/ai-android + Android Studio, Android SDK + emulator, Flutter
             ├── localhost/ai-node    + fnm (switchable Node), VS Code, WebStorm
-            └── localhost/ai-blender + Blender, Blender Lab MCP server, SolidCraft CAD
+            └── localhost/ai-blender + Blender (AMD GPU rendering via ROCm HIP runtime),
+                                       Blender Lab MCP server, SolidCraft CAD
                                        (MCP servers registered with Claude Code / Codex)
 
 debian:trixie (standalone — no AI tooling, not based on aibase)
@@ -74,6 +75,7 @@ the containment boundary.)
 | `--host-network` | Reach the container's services from the host (e.g. PostgreSQL :5432, Liferay :20080/:21080) |
 | `--host-dbus` | Share the host session D-Bus (portals/notifications). Off by default so GUI file dialogs browse the container fs |
 | `--kvm` | Pass through `/dev/kvm` (Android emulator) |
+| `--gpu` | GPU compute: `/dev/dri` (also without `--gui`) and `/dev/kfd` (AMD ROCm/HIP), plus `--group-add keep-groups` (blender kit: Cycles on the GPU) |
 | `--dry-run` | Print the podman command instead of running it |
 
 Default (no persist flag) = ephemeral home, maximum containment — ideal for throwaway AI-agent
@@ -134,8 +136,8 @@ title. Run `connect-sandboxed.sh` with no name to list existing sandboxes. (Afte
 image, `stop --rm <name>` then reconnect to recreate on the new image.)
 
 Which auto-flags each kit gets on creation is defined declaratively in **`podman/sandbox.conf`**
-— `<kit> = gui x11 kvm host-network host-dbus` (`gui` sets the prompt default; `x11` applies
-only with GUI; `kvm` only if `/dev/kvm` exists). By default `android = gui x11 kvm` (so
+— `<kit> = gui x11 kvm gpu host-network host-dbus` (`gui` sets the prompt default; `x11` applies
+only with GUI; `kvm` only if `/dev/kvm` exists; `gpu` = `--gpu`). By default `android = gui x11 kvm` (so
 `studio`/Android Studio works) and the others are `gui`. Edit that file, or a per-user
 `~/.config/ai-dev/sandbox.conf` (overrides per kit), to change it. Existing sandboxes bake their
 flags at creation — `sb update <name>` recreates one with the current flags and image.

@@ -7,6 +7,8 @@ Blender + MCP
   blender-render-video  render a .blend's animation to video   (x.blend [out.mp4] --codec h264|h265|av1|mpeg2|webm)
   ffmpeg / ffprobe    convert / inspect videos   (ffmpeg -i out.mp4 out.gif)
   mpv                 video player (needs --gui)
+  rocminfo | grep gfx AMD GPU visible? (sandbox flag `gpu`; `sb update <name>` for old sandboxes)
+                      Cycles: Render Properties → Device: GPU Compute (HIP)
 
 SolidCraft (parametric CAD) + MCP
   solidcraft          SolidCraft (needs --gui); control channel on localhost:27878 for agents

@@ -50,6 +50,7 @@ build_create_args() {
     PERSIST_WORK=1 DRY_RUN=0
     X11=0;       if [[ $GUI -eq 1 ]] && sandbox_kit_flag "$KIT" x11; then X11=1; fi
     KVM=0;       if sandbox_kit_flag "$KIT" kvm && [[ -e /dev/kvm ]]; then KVM=1; fi
+    GPU=0;       if sandbox_kit_flag "$KIT" gpu; then GPU=1; fi
     HOST_NET=0;  if sandbox_kit_flag "$KIT" host-network; then HOST_NET=1; fi
     HOST_DBUS=0; if sandbox_kit_flag "$KIT" host-dbus; then HOST_DBUS=1; fi
     AI_KIT_NAME="$NAME"
@@ -64,7 +65,7 @@ build_create_args() {
 run_and_attach() {
     local verb="$1"
     podman run -d --name "$CN" --stop-timeout 2 "${SANDBOX_ARGS[@]}" "$IMAGE" sleep infinity >/dev/null
-    echo "$verb sandbox '$NAME' (kit=$KIT gui=$GUI x11=$X11 kvm=$KVM hostnet=$HOST_NET, workdir=$PROJECT_DIR)"
+    echo "$verb sandbox '$NAME' (kit=$KIT gui=$GUI x11=$X11 kvm=$KVM gpu=$GPU hostnet=$HOST_NET, workdir=$PROJECT_DIR)"
     if [[ "$KIT" == secure ]]; then
         podman exec "${TEXEC[@]}" "$CN" secure-unlock -q || exit 1
     fi

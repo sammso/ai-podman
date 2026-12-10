@@ -101,6 +101,20 @@ add_blender_mcp_version_arg() {
     echo "==> Blender MCP: $v"
 }
 
+# Newest ROCm release on AMD's apt repo (directories named N.N.N) — the blender kit's HIP runtime
+# for AMD GPU rendering. ROCM_VERSION overrides.
+add_rocm_version_arg() {
+    local v="${ROCM_VERSION:-}"
+    if [[ -z "$v" ]]; then
+        v=$(curl -fsSL --retry 2 -m 20 https://repo.radeon.com/rocm/apt/ 2>/dev/null \
+            | grep -oE 'href="[0-9]+\.[0-9]+\.[0-9]+/"' | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' \
+            | sort -V | tail -1) || true
+        [[ -n "$v" ]] || { echo "WARN: could not resolve the ROCm version; using the Containerfile default" >&2; return 0; }
+    fi
+    kit_args+=(--build-arg "ROCM_VERSION=$v")
+    echo "==> ROCm (HIP runtime): $v"
+}
+
 # Newest SolidCraft release that isn't a nightly. All its releases are flagged prerelease, so
 # GitHub's /releases/latest is a 404 for it. SOLIDCRAFT_VERSION overrides.
 add_solidcraft_version_arg() {
@@ -130,6 +144,7 @@ build_one() {
             add_version_arg PDFCRAFT_VERSION storytold/pdfcraft PdfCraft
             add_version_arg WORDCRAFT_VERSION storytold/wordcraft WordCraft ;;
         blender)
+            add_rocm_version_arg
             add_blender_version_arg
             add_blender_mcp_version_arg
             add_solidcraft_version_arg ;;

@@ -32,6 +32,7 @@ Options:
   --host-dbus       Share the host session D-Bus (portals, notifications). Off by
                     default so GUI file dialogs browse the CONTAINER fs, not the host.
   --kvm             Pass through /dev/kvm (android kit: emulator acceleration)
+  --gpu             GPU compute: /dev/dri + /dev/kfd (blender kit: Cycles on AMD via HIP)
   --dry-run         Print the podman command instead of running it
   --help            This text
 
@@ -42,7 +43,7 @@ Examples:
 USAGE
 }
 
-GUI=0 X11=0 PERSIST_WORK=0 HOST_NET=0 HOST_DBUS=0 KVM=0 DRY_RUN=0
+GUI=0 X11=0 PERSIST_WORK=0 HOST_NET=0 HOST_DBUS=0 KVM=0 GPU=0 DRY_RUN=0
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --gui)            GUI=1 ;;
@@ -51,6 +52,7 @@ while [[ $# -gt 0 ]]; do
         --host-network)   HOST_NET=1 ;;
         --host-dbus)      HOST_DBUS=1 ;;
         --kvm)            KVM=1 ;;
+        --gpu)            GPU=1 ;;
         --dry-run)        DRY_RUN=1 ;;
         --help|-h)        usage; exit 0 ;;
         --*)              sb_die "unknown option: $1 (see --help)" ;;

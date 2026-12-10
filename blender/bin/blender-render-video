@@ -1,12 +1,13 @@
 #!/bin/bash
 # Render a .blend's animation to a video file (headless, Blender's bundled FFmpeg).
 #   blender-render-video <file.blend> [out] [--codec h264|h265|av1|mpeg2|webm]
-#                        [--fps N] [--start N] [--end N] [--scene NAME]
+#                        [--fps N] [--start N] [--end N] [--scene NAME] [--device auto|gpu|cpu]
 # Defaults: H.264 in MP4, the scene's own frame range and fps; out = <file>.<ext> next to it.
+# --device (Cycles scenes): auto = the AMD GPU (HIP) when the sandbox has it, else the CPU.
 set -euo pipefail
-usage() { sed -n '2,5s/^# \{0,1\}//p' "$0"; exit "${1:-0}"; }
+usage() { sed -n '2,6s/^# \{0,1\}//p' "$0"; exit "${1:-0}"; }
 
-blend="" out="" codec=h264 fps="" start="" end="" scene=""
+blend="" out="" codec=h264 fps="" start="" end="" scene="" device=auto
 while [[ $# -gt 0 ]]; do
     case "$1" in
         --codec) codec="${2:?}"; shift ;;
@@ -14,6 +15,7 @@ while [[ $# -gt 0 ]]; do
         --start) start="${2:?}"; shift ;;
         --end)   end="${2:?}"; shift ;;
         --scene) scene="${2:?}"; shift ;;
+        --device) device="${2:?}"; shift ;;
         -h|--help) usage 0 ;;
         -*) echo "unknown option: $1" >&2; usage 1 ;;
         *) if [[ -z "$blend" ]]; then blend="$1"; elif [[ -z "$out" ]]; then out="$1"; else usage 1; fi ;;
@@ -31,11 +33,18 @@ case "$codec" in   # container codec extension
     webm)  fmt=WEBM  c=WEBM  ext=webm ;;
     *) echo "unknown codec: $codec (h264|h265|av1|mpeg2|webm)" >&2; exit 1 ;;
 esac
+case "$device" in
+    auto) cyc=CPU   # (no `rocminfo | grep -q`: grep's early exit fails the pipe under pipefail)
+          if [[ -e /dev/kfd ]] && [[ "$(rocminfo 2>/dev/null || true)" =~ Name:\ +gfx ]]; then cyc=HIP; fi ;;
+    gpu)  cyc=HIP ;;
+    cpu)  cyc=CPU ;;
+    *) echo "unknown device: $device (auto|gpu|cpu)" >&2; exit 1 ;;
+esac
 [[ -n "$out" ]] || out="${blend%.blend}.$ext"
 out=$(realpath -m -- "$out")
 
 export BRV_OUT="$out" BRV_FMT="$fmt" BRV_CODEC="$c" BRV_FPS="$fps" BRV_START="$start" \
-       BRV_END="$end" BRV_SCENE="$scene"
+       BRV_END="$end" BRV_SCENE="$scene" BRV_DEVICE="$cyc"
 /opt/blender/blender -b "$blend" --python-exit-code 1 --python-expr '
 import os, bpy
 e = os.environ
@@ -61,8 +70,10 @@ scene.render.use_file_extension = False
 scene.render.filepath = e["BRV_OUT"]
 print("Rendering %s frames %d-%d @ %.3g fps -> %s (%s/%s)" % (scene.name, scene.frame_start,
       scene.frame_end, scene.render.fps / scene.render.fps_base, e["BRV_OUT"], ff.format, ff.codec))
+if scene.render.engine == "CYCLES":
+    print("Cycles device: %s" % e["BRV_DEVICE"])
 bpy.ops.render.render(animation=True, scene=scene.name)
-' | grep -vE '^(Fra:|Append frame|Time:|Saved:)' || true
+' -- --cycles-device "$cyc" | grep -vE '^(Fra:|Append frame|Time:|Saved:)' || true
 
 [[ -s "$out" ]] || { echo "render failed: no $out" >&2; exit 1; }
 ffprobe -v error -select_streams v:0 -count_frames \
